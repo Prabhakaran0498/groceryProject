@@ -1,0 +1,1041 @@
+{% extends "base.html" %}
+{% block title %}Reports &mdash; QuickBill India{% endblock %}
+{% block header_title %}Reports{% endblock %}
+
+{% block extra_head %}
+<style>
+/* ── Shared Page Styles ── */
+.page-header { margin-bottom: 24px; }
+.page-header h1 { font-size: 1.5rem; font-weight: 700; color: #1a1a1a; font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif; }
+.page-header p { font-size: 0.88rem; color: #777; margin-top: 4px; }
+
+/* ── Tabs ── */
+.tabs { display: flex; gap: 0; border-bottom: 2px solid #e0e0e0; margin-bottom: 24px; overflow-x: auto; }
+.tab-btn {
+    padding: 12px 24px; border: none; background: none; font-size: 0.92rem;
+    font-weight: 600; color: #888; cursor: pointer; position: relative;
+    white-space: nowrap; transition: color 0.2s; border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+}
+.tab-btn:hover { color: #11998e; }
+.tab-btn.active { color: #11998e; background: #f0faf8; border-bottom-color: #11998e; }
+.tab-btn.active::after {
+    content: ''; position: absolute; bottom: -2px; left: 0; right: 0;
+    height: 2px; background: #11998e; border-radius: 2px 2px 0 0;
+}
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ── Cards & Forms ── */
+.card {
+    background: #fff; border-radius: 10px; padding: 24px;
+    border: 1px solid #eee; margin-bottom: 20px;
+}
+.form-group { display: flex; flex-direction: column; }
+.form-group label { font-size: 0.72rem; font-weight: 600; color: #999; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.3px; }
+.form-group input, .form-group select {
+    padding: 8px 12px; border: 1px solid #e0e0e0; border-radius: 6px;
+    font-size: 0.85rem; outline: none; transition: border-color 0.2s;
+    background: #fafafa;
+}
+.form-group input:focus, .form-group select:focus {
+    border-color: #11998e; background: #fff;
+}
+.btn {
+    padding: 10px 24px; border: none; border-radius: 8px; font-size: 0.9rem;
+    font-weight: 600; cursor: pointer; transition: opacity 0.15s;
+    display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-primary {
+    background: #11998e; color: #fff;
+}
+.btn-primary:hover { opacity: 0.85; }
+.btn-sm { padding: 6px 14px; font-size: 0.8rem; border-radius: 6px; }
+.btn-export { background: #e3f2fd; color: #1565c0; }
+.btn-export:hover { background: #bbdefb; }
+
+/* ── Tables ── */
+.table-wrapper { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+thead th {
+    background: #fafafa; padding: 12px 14px;
+    text-align: left; font-size: 0.72rem; font-weight: 600; color: #999; text-transform: uppercase;
+    letter-spacing: 0.3px; border-bottom: 1px solid #eee; white-space: nowrap;
+}
+tbody td { padding: 11px 14px; border-bottom: 1px solid #f5f5f5; color: #444; }
+tbody tr:hover { background: #fafafa; }
+tfoot td { padding: 12px 14px; font-weight: 800; background: #fafafa; border-top: 1px solid #eee; }
+
+/* ── KPI Cards ── */
+.kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.kpi-card {
+    background: #fff; border-radius: 10px; padding: 16px; text-align: center;
+    border: 1px solid #eee; border-top: 4px solid #11998e;
+}
+.kpi-card.green { border-top-color: #11998e; }
+.kpi-card.blue { border-top-color: #2563eb; }
+.kpi-card.orange { border-top-color: #d97706; }
+.kpi-card.red { border-top-color: #dc3545; }
+.kpi-card .kpi-icon { font-size: 1.5rem; margin-bottom: 6px; }
+.kpi-card .kpi-value { font-size: 1.6rem; font-weight: 800; color: #1a1a1a; }
+.kpi-card .kpi-label { font-size: 0.72rem; color: #999; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.3px; }
+
+/* ── Date Range Bar ── */
+.date-bar {
+    display: flex; align-items: flex-end; gap: 12px; margin-bottom: 24px; flex-wrap: wrap;
+}
+.date-bar .form-group { margin-bottom: 0; }
+.quick-btns { display: flex; gap: 4px; align-items: flex-end; }
+.quick-btn {
+    padding: 10px 16px; border: 1px solid #e0e0e0; background: #fff; border-radius: 6px;
+    font-size: 0.82rem; font-weight: 600; color: #666; cursor: pointer; transition: all 0.2s;
+}
+.quick-btn:hover { border-color: #11998e; color: #11998e; }
+.quick-btn.active { background: #11998e; color: #fff; border-color: #11998e; }
+
+/* ── Profit Colors ── */
+.profit-positive { color: #2e7d32; font-weight: 700; }
+.profit-negative { color: #dc3545; font-weight: 700; }
+
+/* ── GST Summary Table ── */
+.gst-summary { margin-bottom: 24px; }
+.gst-summary h4 { margin-bottom: 12px; color: #1a1a1a; font-size: 1rem; }
+
+/* ── Expense Breakdown ── */
+.expense-breakdown { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 20px; }
+.expense-cat-card {
+    background: #fafafa; border-radius: 10px; padding: 16px; border-left: 4px solid #11998e;
+}
+.expense-cat-card .cat-name { font-size: 0.85rem; font-weight: 700; color: #555; }
+.expense-cat-card .cat-amount { font-size: 1.2rem; font-weight: 800; color: #1a1a1a; margin-top: 4px; }
+
+/* ── Day Book ── */
+.daybook-section { margin-bottom: 24px; }
+.daybook-section h4 {
+    font-size: 1rem; font-weight: 700; color: #1a1a1a; margin-bottom: 12px;
+    padding-bottom: 8px; border-bottom: 1px solid #eee;
+}
+
+/* ── Toast ── */
+.toast-container { position: fixed; top: 80px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+.toast {
+    padding: 14px 22px; border-radius: 8px; font-size: 0.88rem; font-weight: 500;
+    color: #fff; animation: toastIn 0.35s ease;
+    min-width: 280px; display: flex; align-items: center; gap: 10px;
+}
+.toast.success { background: #11998e; }
+.toast.error { background: #dc3545; }
+@keyframes toastIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes toastOut { from { opacity: 1; } to { opacity: 0; transform: translateX(40px); } }
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+    .date-bar { flex-direction: column; align-items: stretch; }
+    .quick-btns { flex-wrap: wrap; }
+    .tab-btn { padding: 10px 14px; font-size: 0.82rem; }
+    .expense-breakdown { grid-template-columns: 1fr; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header" style="display:flex; justify-content:space-between; align-items:flex-start;">
+    <div>
+        <h1>📈 Reports</h1>
+        <p>Business analytics and insights</p>
+    </div>
+    <button class="btn btn-sm btn-export" onclick="window.print()" style="margin-top:4px;">🖨️ Print Report</button>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Tabs -->
+<div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('sales')">💰 Sales</button>
+    <button class="tab-btn" onclick="switchTab('profit')">📊 Profit</button>
+    <button class="tab-btn" onclick="switchTab('pnl')">📋 P&L</button>
+    <button class="tab-btn" onclick="switchTab('gst')">🏛️ GST</button>
+    <button class="tab-btn" onclick="switchTab('aging')">⏳ Aging</button>
+    <button class="tab-btn" onclick="switchTab('daybook')">📖 Day Book</button>
+    <button class="tab-btn" onclick="switchTab('audit')">🔍 Audit Trail</button>
+</div>
+
+<!-- ═══════ TAB 1: Sales Report ═══════ -->
+<div class="tab-panel active" id="tab-sales">
+    <div class="card">
+        <div class="date-bar">
+            <div class="form-group">
+                <label for="salesFrom">From</label>
+                <input type="date" id="salesFrom" onchange="updateSales()">
+            </div>
+            <div class="form-group">
+                <label for="salesTo">To</label>
+                <input type="date" id="salesTo" onchange="updateSales()">
+            </div>
+            <div class="quick-btns">
+                <button class="quick-btn active" onclick="setQuickRange('today', 'sales', this)">Today</button>
+                <button class="quick-btn" onclick="setQuickRange('week', 'sales', this)">This Week</button>
+                <button class="quick-btn" onclick="setQuickRange('month', 'sales', this)">This Month</button>
+            </div>
+            <button class="btn btn-sm btn-export" onclick="exportSalesCSV()">📥 Export CSV</button>
+        </div>
+
+        <div class="kpi-row">
+            <div class="kpi-card">
+                <div class="kpi-icon">💰</div>
+                <div class="kpi-value" id="salesTotalSales">₹0</div>
+                <div class="kpi-label">Total Sales</div>
+            </div>
+            <div class="kpi-card green">
+                <div class="kpi-icon">🧾</div>
+                <div class="kpi-value" id="salesBillCount">0</div>
+                <div class="kpi-label">Total Bills</div>
+            </div>
+            <div class="kpi-card blue">
+                <div class="kpi-icon">📊</div>
+                <div class="kpi-value" id="salesAvgBill">₹0</div>
+                <div class="kpi-label">Average Bill</div>
+            </div>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Bill No.</th>
+                        <th>Date</th>
+                        <th>Customer</th>
+                        <th>Items</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody id="salesTableBody">
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="4" style="text-align: right;">Grand Total:</td>
+                        <td id="salesGrandTotal">₹0.00</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════ TAB 2: Profit Report ═══════ -->
+<div class="tab-panel" id="tab-profit">
+    <div class="card">
+        <div class="date-bar">
+            <div class="form-group">
+                <label for="profitFrom">From</label>
+                <input type="date" id="profitFrom" onchange="updateProfit()">
+            </div>
+            <div class="form-group">
+                <label for="profitTo">To</label>
+                <input type="date" id="profitTo" onchange="updateProfit()">
+            </div>
+            <div class="quick-btns">
+                <button class="quick-btn active" onclick="setQuickRange('today', 'profit', this)">Today</button>
+                <button class="quick-btn" onclick="setQuickRange('week', 'profit', this)">This Week</button>
+                <button class="quick-btn" onclick="setQuickRange('month', 'profit', this)">This Month</button>
+            </div>
+        </div>
+
+        <div class="kpi-row">
+            <div class="kpi-card">
+                <div class="kpi-icon">💵</div>
+                <div class="kpi-value" id="profitRevenue">₹0</div>
+                <div class="kpi-label">Revenue</div>
+            </div>
+            <div class="kpi-card orange">
+                <div class="kpi-icon">📦</div>
+                <div class="kpi-value" id="profitCOGS">₹0</div>
+                <div class="kpi-label">Cost of Goods (COGS)</div>
+            </div>
+            <div class="kpi-card green">
+                <div class="kpi-icon">📈</div>
+                <div class="kpi-value" id="profitGross">₹0</div>
+                <div class="kpi-label">Gross Profit</div>
+            </div>
+            <div class="kpi-card blue">
+                <div class="kpi-icon">🏆</div>
+                <div class="kpi-value" id="profitNet">₹0</div>
+                <div class="kpi-label">Net Profit</div>
+            </div>
+        </div>
+
+        <!-- Item-wise Profit -->
+        <h4 style="margin-bottom: 14px; color: #1a1a1a;">Item-wise Profit Breakdown</h4>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Qty Sold</th>
+                        <th>Revenue</th>
+                        <th>Cost</th>
+                        <th>Profit</th>
+                        <th>Margin %</th>
+                    </tr>
+                </thead>
+                <tbody id="profitItemsBody">
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Expense Breakdown -->
+        <h4 style="margin: 24px 0 14px; color: #1a1a1a;">Expense by Category</h4>
+        <div class="expense-breakdown" id="expenseBreakdown">
+        </div>
+    </div>
+</div>
+
+<!-- ═══════ TAB 3: GST Report ═══════ -->
+<div class="tab-panel" id="tab-gst">
+    <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+            <h3 style="color: #1a1a1a;">GST Report</h3>
+            <div style="display: flex; gap: 8px;">
+                <button class="btn btn-sm btn-export" onclick="exportGSTR3B()">📥 GSTR-3B CSV</button>
+                <button class="btn btn-sm btn-export" onclick="exportHSN()">📥 HSN Summary CSV</button>
+            </div>
+        </div>
+
+        <!-- GSTR-3B Summary -->
+        <div class="gst-summary">
+            <h4>GSTR-3B — Outward Supplies Summary</h4>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Description</th>
+                            <th>Taxable Value</th>
+                            <th>CGST</th>
+                            <th>SGST</th>
+                            <th>IGST</th>
+                            <th>Total Tax</th>
+                        </tr>
+                    </thead>
+                    <tbody id="gstr3bBody">
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td style="text-align: right;">Total:</td>
+                            <td id="gstTotalTaxable">₹0.00</td>
+                            <td id="gstTotalCGST">₹0.00</td>
+                            <td id="gstTotalSGST">₹0.00</td>
+                            <td id="gstTotalIGST">₹0.00</td>
+                            <td id="gstTotalTax">₹0.00</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+        <!-- HSN-wise Summary -->
+        <div class="gst-summary">
+            <h4>HSN-wise Summary</h4>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>HSN Code</th>
+                            <th>Description</th>
+                            <th>Qty</th>
+                            <th>Taxable Value</th>
+                            <th>GST Rate</th>
+                            <th>Tax Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody id="hsnBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════ TAB 4: Day Book ═══════ -->
+<div class="tab-panel" id="tab-daybook">
+    <div class="card">
+        <div class="date-bar">
+            <div class="form-group">
+                <label for="daybookDate">Select Date</label>
+                <input type="date" id="daybookDate" onchange="updateDaybook()">
+            </div>
+            <div class="quick-btns">
+                <button class="quick-btn active" onclick="setDaybookToday(this)">Today</button>
+            </div>
+        </div>
+
+        <div class="kpi-row" style="margin-bottom: 24px;">
+            <div class="kpi-card">
+                <div class="kpi-icon">💰</div>
+                <div class="kpi-value" id="dbSales">₹0</div>
+                <div class="kpi-label">Day Sales</div>
+            </div>
+            <div class="kpi-card orange">
+                <div class="kpi-icon">💸</div>
+                <div class="kpi-value" id="dbExpenses">₹0</div>
+                <div class="kpi-label">Day Expenses</div>
+            </div>
+            <div class="kpi-card red">
+                <div class="kpi-icon">↩️</div>
+                <div class="kpi-value" id="dbReturns">₹0</div>
+                <div class="kpi-label">Day Returns</div>
+            </div>
+            <div class="kpi-card green">
+                <div class="kpi-icon">📊</div>
+                <div class="kpi-value" id="dbNet">₹0</div>
+                <div class="kpi-label">Net Cash Flow</div>
+            </div>
+        </div>
+
+        <!-- Sales Section -->
+        <div class="daybook-section">
+            <h4>🧾 Sales</h4>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr><th>Bill No.</th><th>Customer</th><th>Items</th><th>Total</th></tr>
+                    </thead>
+                    <tbody id="dbSalesBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Expenses Section -->
+        <div class="daybook-section">
+            <h4>💸 Expenses</h4>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr><th>Title</th><th>Category</th><th>Amount</th></tr>
+                    </thead>
+                    <tbody id="dbExpensesBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Returns Section -->
+        <div class="daybook-section">
+            <h4>↩️ Returns</h4>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr><th>Bill No.</th><th>Product</th><th>Qty</th><th>Refund Amount</th></tr>
+                    </thead>
+                    <tbody id="dbReturnsBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════ TAB: P&L Report ═══════ -->
+<div class="tab-panel" id="tab-pnl">
+    <div class="card">
+        <div class="date-bar">
+            <div class="form-group">
+                <label for="pnlFrom">From</label>
+                <input type="date" id="pnlFrom">
+            </div>
+            <div class="form-group">
+                <label for="pnlTo">To</label>
+                <input type="date" id="pnlTo">
+            </div>
+            <div class="quick-btns">
+                <button class="quick-btn" onclick="setPnlPeriod('today')">Today</button>
+                <button class="quick-btn" onclick="setPnlPeriod('week')">This Week</button>
+                <button class="quick-btn active" onclick="setPnlPeriod('month')">This Month</button>
+                <button class="quick-btn" onclick="setPnlPeriod('year')">This Year</button>
+            </div>
+            <button class="btn btn-primary" onclick="loadPnL()">Generate</button>
+        </div>
+
+        <!-- P&L Summary -->
+        <div id="pnlSummary" style="margin-top:20px;">
+            <div class="kpi-row" id="pnlKpis"></div>
+            <div class="table-wrapper" style="margin-top:16px;">
+                <table>
+                    <thead>
+                        <tr><th>Category</th><th style="text-align:right;">Amount</th></tr>
+                    </thead>
+                    <tbody id="pnlBody"></tbody>
+                    <tfoot id="pnlFoot"></tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════ TAB: Aging Report ═══════ -->
+<div class="tab-panel" id="tab-aging">
+    <div class="card">
+        <h3 style="font-size:1rem; font-weight:700; margin-bottom:16px;">Accounts Receivable Aging</h3>
+        <div class="kpi-row" id="agingKpis"></div>
+        <div class="table-wrapper" style="margin-top:16px;">
+            <table>
+                <thead>
+                    <tr><th>Invoice</th><th>Customer</th><th>Amount</th><th>Paid</th><th>Balance</th><th>Due Date</th><th>Days Overdue</th></tr>
+                </thead>
+                <tbody id="agingBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════ TAB: Audit Trail ═══════ -->
+<div class="tab-panel" id="tab-audit">
+    <div class="card">
+        <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px; flex-wrap:wrap;">
+            <h3 style="font-size:1rem; font-weight:700; margin:0;">Audit Trail</h3>
+            <select id="auditFilter" onchange="loadAuditLogs()" style="padding:6px 12px; border:1px solid #e0e0e0; border-radius:6px; font-size:0.85rem;">
+                <option value="">All Actions</option>
+                <option value="invoice_created">Invoice Created</option>
+                <option value="invoice_status">Invoice Status</option>
+                <option value="payment_recorded">Payment Recorded</option>
+                <option value="quotation_created">Quotation Created</option>
+                <option value="quotation_converted">Quotation Converted</option>
+                <option value="credit_note_created">Credit Note</option>
+                <option value="debit_note_created">Debit Note</option>
+            </select>
+            <button class="btn btn-primary btn-sm" onclick="loadAuditLogs()">Refresh</button>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr><th>Time</th><th>Action</th><th>Details</th><th>User</th></tr>
+                </thead>
+                <tbody id="auditBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+/* ── Data ── */
+const allBills = {{ bills|tojson }};
+const allExpenses = {{ expenses|tojson }};
+const allReturns = {{ returns|tojson }};
+const allProducts = {{ products|tojson }};
+
+/* ── Toast ── */
+function showToast(message, type = 'success') {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = 'toast ' + type;
+    toast.innerHTML = (type === 'success' ? '✅' : '❌') + ' ' + message;
+    container.appendChild(toast);
+    setTimeout(() => { toast.style.animation = 'toastOut 0.3s ease forwards'; setTimeout(() => toast.remove(), 300); }, 3500);
+}
+
+/* ── Tab Switching ── */
+const tabNames = ['sales', 'profit', 'pnl', 'gst', 'aging', 'daybook', 'audit'];
+function switchTab(name) {
+    document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === tabNames.indexOf(name)));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    if (name === 'pnl') loadPnL();
+    if (name === 'gst') computeGST();
+    if (name === 'aging') loadAgingReport();
+    if (name === 'audit') loadAuditLogs();
+}
+
+/* ── Helpers ── */
+function fmt(n) { return '₹' + (n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function dateStr(d) { return d.toISOString().slice(0, 10); }
+function parseDate(s) { return new Date(s + 'T00:00:00'); }
+function isSameDay(d1, d2) { return d1.slice(0,10) === d2.slice(0,10); }
+
+function getDateRange(period) {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    let from = today;
+    if (period === 'week') { from = new Date(today); from.setDate(from.getDate() - 7); }
+    else if (period === 'month') { from = new Date(today); from.setMonth(from.getMonth() - 1); }
+    else if (period === 'year') { from = new Date(today.getFullYear(), 0, 1); }
+    return { from: dateStr(from), to: dateStr(today) };
+}
+
+function setQuickRange(period, section, btn) {
+    const range = getDateRange(period);
+    document.getElementById(section + 'From').value = range.from;
+    document.getElementById(section + 'To').value = range.to;
+    btn.closest('.quick-btns').querySelectorAll('.quick-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    if (section === 'sales') updateSales();
+    else if (section === 'profit') updateProfit();
+}
+
+function filterByDateRange(items, from, to) {
+    return items.filter(item => {
+        const d = (item.created_at || '').slice(0, 10);
+        return d >= from && d <= to;
+    });
+}
+
+/* ══════════ SALES ══════════ */
+function updateSales() {
+    const from = document.getElementById('salesFrom').value;
+    const to = document.getElementById('salesTo').value;
+    if (!from || !to) return;
+
+    const filtered = filterByDateRange(allBills, from, to);
+    const totalSales = filtered.reduce((s, b) => s + (b.total_amount || 0), 0);
+    const avgBill = filtered.length ? totalSales / filtered.length : 0;
+
+    document.getElementById('salesTotalSales').textContent = fmt(totalSales);
+    document.getElementById('salesBillCount').textContent = filtered.length;
+    document.getElementById('salesAvgBill').textContent = fmt(avgBill);
+    document.getElementById('salesGrandTotal').textContent = fmt(totalSales);
+
+    const tbody = document.getElementById('salesTableBody');
+    tbody.innerHTML = '';
+    if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:30px;color:#aaa;">No bills in this period</td></tr>';
+        return;
+    }
+    filtered.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    filtered.forEach(bill => {
+        const itemCount = bill.items ? bill.items.length : 0;
+        tbody.innerHTML += '<tr>'
+            + '<td style="font-weight:600;">' + (bill.bill_number || bill.id) + '</td>'
+            + '<td>' + (bill.created_at || '').slice(0,10) + '</td>'
+            + '<td>' + (bill.customer_name || 'Walk-in') + '</td>'
+            + '<td>' + itemCount + '</td>'
+            + '<td style="font-weight:600;">' + fmt(bill.total_amount) + '</td>'
+            + '</tr>';
+    });
+}
+
+function exportSalesCSV() {
+    const from = document.getElementById('salesFrom').value;
+    const to = document.getElementById('salesTo').value;
+    const filtered = filterByDateRange(allBills, from, to);
+    let csv = 'Bill No,Date,Customer,Items,Total\n';
+    filtered.forEach(b => {
+        csv += '"' + (b.bill_number || b.id) + '","' + (b.created_at || '').slice(0,10) + '","' + (b.customer_name || 'Walk-in') + '",'
+            + (b.items ? b.items.length : 0) + ',' + (b.total_amount || 0) + '\n';
+    });
+    downloadCSV(csv, 'sales_report');
+}
+
+/* ══════════ PROFIT ══════════ */
+function updateProfit() {
+    const from = document.getElementById('profitFrom').value;
+    const to = document.getElementById('profitTo').value;
+    if (!from || !to) return;
+
+    const filteredBills = filterByDateRange(allBills, from, to);
+    const filteredExpenses = filterByDateRange(allExpenses, from, to);
+
+    /* Calculate revenue and COGS from bill items */
+    let revenue = 0, cogs = 0;
+    const itemMap = {};
+    filteredBills.forEach(bill => {
+        revenue += (bill.total_amount || 0);
+        if (bill.items) {
+            bill.items.forEach(item => {
+                const key = item.product_id || item.product;
+                if (!itemMap[key]) itemMap[key] = { name: item.product, qty: 0, revenue: 0, cost: 0 };
+                itemMap[key].qty += item.qty || 0;
+                itemMap[key].revenue += (item.qty || 0) * (item.price || 0);
+                itemMap[key].cost += (item.qty || 0) * (item.purchase_price || 0);
+            });
+        }
+    });
+    cogs = Object.values(itemMap).reduce((s, i) => s + i.cost, 0);
+
+    const totalExpenses = filteredExpenses.reduce((s, e) => s + (e.amount || 0), 0);
+    const grossProfit = revenue - cogs;
+    const netProfit = grossProfit - totalExpenses;
+
+    document.getElementById('profitRevenue').textContent = fmt(revenue);
+    document.getElementById('profitCOGS').textContent = fmt(cogs);
+    document.getElementById('profitGross').textContent = fmt(grossProfit);
+    document.getElementById('profitGross').className = 'kpi-value ' + (grossProfit >= 0 ? 'profit-positive' : 'profit-negative');
+    document.getElementById('profitNet').textContent = fmt(netProfit);
+    document.getElementById('profitNet').className = 'kpi-value ' + (netProfit >= 0 ? 'profit-positive' : 'profit-negative');
+
+    /* Item-wise table */
+    const tbody = document.getElementById('profitItemsBody');
+    tbody.innerHTML = '';
+    const items = Object.values(itemMap).sort((a, b) => (b.revenue - b.cost) - (a.revenue - a.cost));
+    items.forEach(item => {
+        const profit = item.revenue - item.cost;
+        const margin = item.revenue ? ((profit / item.revenue) * 100).toFixed(1) : '0.0';
+        tbody.innerHTML += '<tr>'
+            + '<td>' + item.name + '</td>'
+            + '<td>' + item.qty + '</td>'
+            + '<td>' + fmt(item.revenue) + '</td>'
+            + '<td>' + fmt(item.cost) + '</td>'
+            + '<td class="' + (profit >= 0 ? 'profit-positive' : 'profit-negative') + '">' + fmt(profit) + '</td>'
+            + '<td>' + margin + '%</td></tr>';
+    });
+    if (items.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:30px;color:#aaa;">No item data</td></tr>';
+    }
+
+    /* Expense breakdown */
+    const catTotals = {};
+    filteredExpenses.forEach(e => {
+        catTotals[e.category] = (catTotals[e.category] || 0) + (e.amount || 0);
+    });
+    const breakdown = document.getElementById('expenseBreakdown');
+    breakdown.innerHTML = '';
+    Object.keys(catTotals).sort().forEach(cat => {
+        breakdown.innerHTML += '<div class="expense-cat-card"><div class="cat-name">' + cat + '</div><div class="cat-amount">' + fmt(catTotals[cat]) + '</div></div>';
+    });
+    if (Object.keys(catTotals).length === 0) {
+        breakdown.innerHTML = '<div style="color:#aaa; font-size: 0.88rem;">No expenses in this period</div>';
+    }
+}
+
+/* ══════════ GST ══════════ */
+function computeGST() {
+    /* Compute GSTR-3B by GST rate */
+    const rateMap = {};
+    allBills.forEach(bill => {
+        if (bill.items) {
+            bill.items.forEach(item => {
+                const rate = item.gst_rate || 0;
+                if (!rateMap[rate]) rateMap[rate] = { taxable: 0, cgst: 0, sgst: 0, igst: 0 };
+                const taxable = (item.qty || 0) * (item.price || 0);
+                const tax = taxable * (rate / 100);
+                rateMap[rate].taxable += taxable;
+                /* Assume intra-state: split into CGST+SGST */
+                rateMap[rate].cgst += tax / 2;
+                rateMap[rate].sgst += tax / 2;
+            });
+        }
+    });
+
+    const tbody = document.getElementById('gstr3bBody');
+    tbody.innerHTML = '';
+    let totTaxable = 0, totCGST = 0, totSGST = 0, totIGST = 0;
+
+    Object.keys(rateMap).sort((a, b) => a - b).forEach(rate => {
+        const r = rateMap[rate];
+        totTaxable += r.taxable; totCGST += r.cgst; totSGST += r.sgst; totIGST += r.igst;
+        tbody.innerHTML += '<tr>'
+            + '<td>Outward supplies @ ' + rate + '%</td>'
+            + '<td>' + fmt(r.taxable) + '</td>'
+            + '<td>' + fmt(r.cgst) + '</td>'
+            + '<td>' + fmt(r.sgst) + '</td>'
+            + '<td>' + fmt(r.igst) + '</td>'
+            + '<td style="font-weight:700;">' + fmt(r.cgst + r.sgst + r.igst) + '</td></tr>';
+    });
+    if (Object.keys(rateMap).length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:30px;color:#aaa;">No GST data available</td></tr>';
+    }
+
+    document.getElementById('gstTotalTaxable').textContent = fmt(totTaxable);
+    document.getElementById('gstTotalCGST').textContent = fmt(totCGST);
+    document.getElementById('gstTotalSGST').textContent = fmt(totSGST);
+    document.getElementById('gstTotalIGST').textContent = fmt(totIGST);
+    document.getElementById('gstTotalTax').textContent = fmt(totCGST + totSGST + totIGST);
+
+    /* HSN Summary */
+    const hsnMap = {};
+    allBills.forEach(bill => {
+        if (bill.items) {
+            bill.items.forEach(item => {
+                const hsn = item.hsn || 'N/A';
+                if (!hsnMap[hsn]) hsnMap[hsn] = { desc: item.product || item.name, qty: 0, taxable: 0, rate: item.gst_rate || 0, tax: 0 };
+                const taxable = (item.qty || 0) * (item.price || 0);
+                hsnMap[hsn].qty += item.qty || 0;
+                hsnMap[hsn].taxable += taxable;
+                hsnMap[hsn].tax += taxable * ((item.gst_rate || 0) / 100);
+            });
+        }
+    });
+
+    const hsnBody = document.getElementById('hsnBody');
+    hsnBody.innerHTML = '';
+    Object.keys(hsnMap).sort().forEach(hsn => {
+        const h = hsnMap[hsn];
+        hsnBody.innerHTML += '<tr>'
+            + '<td style="font-family:monospace;">' + hsn + '</td>'
+            + '<td>' + h.desc + '</td>'
+            + '<td>' + h.qty + '</td>'
+            + '<td>' + fmt(h.taxable) + '</td>'
+            + '<td>' + h.rate + '%</td>'
+            + '<td>' + fmt(h.tax) + '</td></tr>';
+    });
+    if (Object.keys(hsnMap).length === 0) {
+        hsnBody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:30px;color:#aaa;">No HSN data</td></tr>';
+    }
+}
+
+function exportGSTR3B() {
+    const rows = document.querySelectorAll('#gstr3bBody tr');
+    let csv = 'Description,Taxable Value,CGST,SGST,IGST,Total Tax\n';
+    rows.forEach(row => {
+        const cells = row.querySelectorAll('td');
+        if (cells.length >= 6) {
+            csv += '"' + cells[0].textContent.trim() + '",' + cells[1].textContent.replace(/[₹,]/g,'') + ','
+                + cells[2].textContent.replace(/[₹,]/g,'') + ',' + cells[3].textContent.replace(/[₹,]/g,'') + ','
+                + cells[4].textContent.replace(/[₹,]/g,'') + ',' + cells[5].textContent.replace(/[₹,]/g,'') + '\n';
+        }
+    });
+    downloadCSV(csv, 'gstr3b_summary');
+}
+
+function exportHSN() {
+    const rows = document.querySelectorAll('#hsnBody tr');
+    let csv = 'HSN Code,Description,Qty,Taxable Value,GST Rate,Tax Amount\n';
+    rows.forEach(row => {
+        const cells = row.querySelectorAll('td');
+        if (cells.length >= 6) {
+            csv += '"' + cells[0].textContent.trim() + '","' + cells[1].textContent.trim() + '",'
+                + cells[2].textContent.trim() + ',' + cells[3].textContent.replace(/[₹,]/g,'') + ','
+                + '"' + cells[4].textContent.trim() + '",' + cells[5].textContent.replace(/[₹,]/g,'') + '\n';
+        }
+    });
+    downloadCSV(csv, 'hsn_summary');
+}
+
+/* ══════════ DAY BOOK ══════════ */
+function setDaybookToday(btn) {
+    document.getElementById('daybookDate').value = dateStr(new Date());
+    if (btn) {
+        btn.closest('.quick-btns').querySelectorAll('.quick-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+    }
+    updateDaybook();
+}
+
+function updateDaybook() {
+    const date = document.getElementById('daybookDate').value;
+    if (!date) return;
+
+    const dayBills = allBills.filter(b => (b.created_at || '').slice(0,10) === date);
+    const dayExpenses = allExpenses.filter(e => (e.created_at || '').slice(0,10) === date);
+    const dayReturns = allReturns.filter(r => (r.created_at || '').slice(0,10) === date);
+
+    const totalSales = dayBills.reduce((s, b) => s + (b.total_amount || 0), 0);
+    const totalExpenses = dayExpenses.reduce((s, e) => s + (e.amount || 0), 0);
+    const totalReturns = dayReturns.reduce((s, r) => s + (r.return_amount || r.total || 0), 0);
+
+    document.getElementById('dbSales').textContent = fmt(totalSales);
+    document.getElementById('dbExpenses').textContent = fmt(totalExpenses);
+    document.getElementById('dbReturns').textContent = fmt(totalReturns);
+    document.getElementById('dbNet').textContent = fmt(totalSales - totalExpenses - totalReturns);
+
+    /* Sales table */
+    const salesBody = document.getElementById('dbSalesBody');
+    salesBody.innerHTML = '';
+    dayBills.forEach(b => {
+        salesBody.innerHTML += '<tr><td style="font-weight:600;">' + (b.bill_number || b.id)
+            + '</td><td>' + (b.customer_name || 'Walk-in')
+            + '</td><td>' + (b.items ? b.items.length : 0)
+            + '</td><td style="font-weight:600;">' + fmt(b.total_amount) + '</td></tr>';
+    });
+    if (!dayBills.length) salesBody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:20px;color:#aaa;">No sales</td></tr>';
+
+    /* Expenses table */
+    const expBody = document.getElementById('dbExpensesBody');
+    expBody.innerHTML = '';
+    dayExpenses.forEach(e => {
+        expBody.innerHTML += '<tr><td>' + e.title + '</td><td>' + (e.category || '—') + '</td><td style="font-weight:600;">' + fmt(e.amount) + '</td></tr>';
+    });
+    if (!dayExpenses.length) expBody.innerHTML = '<tr><td colspan="3" style="text-align:center;padding:20px;color:#aaa;">No expenses</td></tr>';
+
+    /* Returns table */
+    const retBody = document.getElementById('dbReturnsBody');
+    retBody.innerHTML = '';
+    dayReturns.forEach(r => {
+        retBody.innerHTML += '<tr><td>' + (r.bill_number || r.id) + '</td><td>' + (r.product_name || '—')
+            + '</td><td>' + (r.qty || 0) + '</td><td style="font-weight:600;">' + fmt(r.return_amount || r.total) + '</td></tr>';
+    });
+    if (!dayReturns.length) retBody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:20px;color:#aaa;">No returns</td></tr>';
+}
+
+/* ── CSV Download Helper ── */
+function downloadCSV(csv, name) {
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name + '_' + new Date().toISOString().slice(0,10) + '.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast('CSV exported!');
+}
+
+/* ═══════════════════════════════════════════════════════
+   P&L REPORT
+   ═══════════════════════════════════════════════════════ */
+function setPnlPeriod(period) {
+    const range = getDateRange(period);
+    document.getElementById('pnlFrom').value = range.from;
+    document.getElementById('pnlTo').value = range.to;
+    document.querySelectorAll('#tab-pnl .quick-btn').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+    loadPnL();
+}
+
+function loadPnL() {
+    const from = document.getElementById('pnlFrom').value;
+    const to = document.getElementById('pnlTo').value;
+    if (!from || !to) return;
+
+    const bills = allBills.filter(b => b.status !== 'cancelled' && b.created_at?.slice(0,10) >= from && b.created_at?.slice(0,10) <= to);
+    const exps = allExpenses.filter(e => e.created_at?.slice(0,10) >= from && e.created_at?.slice(0,10) <= to);
+    const rets = allReturns.filter(r => r.created_at?.slice(0,10) >= from && r.created_at?.slice(0,10) <= to);
+
+    const revenue = bills.reduce((s, b) => s + (b.total_amount || 0), 0);
+    let cogs = 0;
+    bills.forEach(b => (b.items || []).forEach(i => { cogs += (i.purchase_price || 0) * (i.qty || 0); }));
+    const grossProfit = revenue - cogs;
+    const totalExpenses = exps.reduce((s, e) => s + (e.amount || 0), 0);
+    const totalReturns = rets.reduce((s, r) => s + (r.return_amount || 0), 0);
+    const netProfit = grossProfit - totalExpenses - totalReturns;
+
+    // Expense by category
+    const expByCat = {};
+    exps.forEach(e => {
+        const cat = e.category || 'Misc';
+        expByCat[cat] = (expByCat[cat] || 0) + (e.amount || 0);
+    });
+
+    // KPIs
+    document.getElementById('pnlKpis').innerHTML = `
+        <div class="kpi-card green"><div class="kpi-label">Revenue</div><div class="kpi-value" style="color:#2e7d32;">${fmt(revenue)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">COGS</div><div class="kpi-value" style="color:#d97706;">${fmt(cogs)}</div></div>
+        <div class="kpi-card green"><div class="kpi-label">Gross Profit</div><div class="kpi-value" style="color:#11998e;">${fmt(grossProfit)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Expenses</div><div class="kpi-value" style="color:#dc3545;">${fmt(totalExpenses)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Returns</div><div class="kpi-value" style="color:#d97706;">${fmt(totalReturns)}</div></div>
+        <div class="kpi-card ${netProfit >= 0 ? 'green' : ''}"><div class="kpi-label">Net Profit</div><div class="kpi-value" style="color:${netProfit >= 0 ? '#2e7d32' : '#dc3545'};">${fmt(netProfit)}</div></div>
+    `;
+
+    // Table
+    let rows = `
+        <tr><td style="font-weight:600;">Sales Revenue</td><td style="text-align:right;color:#2e7d32;font-weight:600;">${fmt(revenue)}</td></tr>
+        <tr><td style="font-weight:600;">(-) Cost of Goods Sold</td><td style="text-align:right;color:#d97706;">${fmt(cogs)}</td></tr>
+        <tr style="border-top:2px solid #11998e;"><td style="font-weight:700;">Gross Profit</td><td style="text-align:right;font-weight:700;color:#11998e;">${fmt(grossProfit)}</td></tr>
+        <tr><td colspan="2" style="padding:8px 0;font-size:0.75rem;color:#999;text-transform:uppercase;">Operating Expenses</td></tr>
+    `;
+    Object.entries(expByCat).sort((a,b) => b[1]-a[1]).forEach(([cat, amt]) => {
+        rows += `<tr><td style="padding-left:20px;">${cat}</td><td style="text-align:right;color:#dc3545;">${fmt(amt)}</td></tr>`;
+    });
+    if (totalReturns > 0) {
+        rows += `<tr><td style="padding-left:20px;">Sales Returns</td><td style="text-align:right;color:#dc3545;">${fmt(totalReturns)}</td></tr>`;
+    }
+    rows += `<tr><td style="font-weight:600;">Total Expenses + Returns</td><td style="text-align:right;font-weight:600;color:#dc3545;">${fmt(totalExpenses + totalReturns)}</td></tr>`;
+
+    document.getElementById('pnlBody').innerHTML = rows;
+    document.getElementById('pnlFoot').innerHTML = `
+        <tr style="border-top:2px solid #1a1a1a;"><td style="font-weight:800;font-size:1rem;">NET PROFIT</td>
+        <td style="text-align:right;font-weight:800;font-size:1rem;color:${netProfit >= 0 ? '#2e7d32' : '#dc3545'};">${fmt(netProfit)}</td></tr>
+    `;
+}
+
+/* ═══════════════════════════════════════════════════════
+   AGING REPORT
+   ═══════════════════════════════════════════════════════ */
+async function loadAgingReport() {
+    try {
+        const [agingRes, overdueRes] = await Promise.all([
+            fetch('/api/invoices/aging'),
+            fetch('/api/invoices/overdue')
+        ]);
+        const agingData = await agingRes.json();
+        const overdueData = await overdueRes.json();
+        const aging = agingData.aging || {};
+        const overdue = overdueData.invoices || [];
+
+        const total = (aging.current || 0) + (aging['1_30'] || 0) + (aging['31_60'] || 0) + (aging['61_90'] || 0) + (aging.over_90 || 0);
+
+        document.getElementById('agingKpis').innerHTML = `
+            <div class="kpi-card kpi-teal"><div class="kpi-label">Current</div><div class="kpi-value">${fmt(aging.current || 0)}</div></div>
+            <div class="kpi-card kpi-orange"><div class="kpi-label">1-30 Days</div><div class="kpi-value">${fmt(aging['1_30'] || 0)}</div></div>
+            <div class="kpi-card kpi-orange"><div class="kpi-label">31-60 Days</div><div class="kpi-value">${fmt(aging['31_60'] || 0)}</div></div>
+            <div class="kpi-card kpi-red"><div class="kpi-label">61-90 Days</div><div class="kpi-value">${fmt(aging['61_90'] || 0)}</div></div>
+            <div class="kpi-card kpi-red"><div class="kpi-label">90+ Days</div><div class="kpi-value">${fmt(aging.over_90 || 0)}</div></div>
+            <div class="kpi-card"><div class="kpi-label">Total Outstanding</div><div class="kpi-value">${fmt(total)}</div></div>
+        `;
+
+        const today = new Date();
+        let rows = '';
+        overdue.forEach(inv => {
+            const due = new Date(inv.due_date + 'T00:00:00');
+            const daysOver = Math.floor((today - due) / 86400000);
+            rows += `<tr>
+                <td><strong>${inv.invoice_number}</strong></td>
+                <td>${inv.customer_name}</td>
+                <td style="font-weight:600;">${fmt(inv.grand_total)}</td>
+                <td style="color:#2e7d32;">${fmt(inv.amount_paid || 0)}</td>
+                <td style="color:#dc3545;font-weight:600;">${fmt(inv.balance_due)}</td>
+                <td>${inv.due_date}</td>
+                <td><span style="color:#dc3545;font-weight:700;">${daysOver} days</span></td>
+            </tr>`;
+        });
+        document.getElementById('agingBody').innerHTML = rows || '<tr><td colspan="7" style="text-align:center;color:#999;padding:30px;">No overdue invoices</td></tr>';
+    } catch (err) {
+        showToast('Error loading aging data', 'error');
+    }
+}
+
+/* ═══════════════════════════════════════════════════════
+   AUDIT TRAIL
+   ═══════════════════════════════════════════════════════ */
+async function loadAuditLogs() {
+    try {
+        const filter = document.getElementById('auditFilter').value;
+        const url = filter ? `/api/audit-logs?limit=200&action=${filter}` : '/api/audit-logs?limit=200';
+        const res = await fetch(url);
+        const logs = await res.json();
+
+        let rows = '';
+        logs.forEach(log => {
+            const actionBadge = {
+                'invoice_created': '#e3f2fd',
+                'invoice_status': '#fff3e0',
+                'payment_recorded': '#e8f5e9',
+                'quotation_created': '#f3e5f5',
+                'quotation_converted': '#e8f5e9',
+                'quotation_status': '#fff3e0',
+                'credit_note_created': '#ffebee',
+                'debit_note_created': '#fff3e0',
+            };
+            const bg = actionBadge[log.action] || '#f5f5f5';
+            rows += `<tr>
+                <td style="white-space:nowrap;color:#888;font-size:0.82rem;">${log.timestamp}</td>
+                <td><span style="background:${bg};padding:3px 10px;border-radius:10px;font-size:0.75rem;font-weight:600;">${log.action.replace(/_/g, ' ')}</span></td>
+                <td style="font-size:0.85rem;">${log.details || '-'}</td>
+                <td style="color:#888;">${log.user || 'system'}</td>
+            </tr>`;
+        });
+        document.getElementById('auditBody').innerHTML = rows || '<tr><td colspan="4" style="text-align:center;color:#999;padding:30px;">No audit logs yet</td></tr>';
+    } catch (err) {
+        showToast('Error loading audit logs', 'error');
+    }
+}
+
+/* ── Init ── */
+document.addEventListener('DOMContentLoaded', () => {
+    const today = dateStr(new Date());
+    document.getElementById('salesFrom').value = today;
+    document.getElementById('salesTo').value = today;
+    document.getElementById('profitFrom').value = today;
+    document.getElementById('profitTo').value = today;
+    document.getElementById('daybookDate').value = today;
+    // P&L defaults to this month
+    const now = new Date();
+    document.getElementById('pnlFrom').value = dateStr(new Date(now.getFullYear(), now.getMonth(), 1));
+    document.getElementById('pnlTo').value = today;
+    updateSales();
+    updateProfit();
+    computeGST();
+    updateDaybook();
+});
+</script>
+{% endblock %}

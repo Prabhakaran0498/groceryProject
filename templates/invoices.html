@@ -1,0 +1,901 @@
+{% extends "base.html" %}
+{% block title %}Invoices &mdash; QuickBill India{% endblock %}
+{% block header_title %}Invoices{% endblock %}
+
+{% block extra_head %}
+<style>
+.page-header { margin-bottom: 24px; }
+.page-header h1 { font-size: 1.5rem; font-weight: 700; color: #1a1a1a; font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif; }
+.page-header p { font-size: 0.88rem; color: #777; margin-top: 4px; }
+.tabs { display: flex; gap: 0; border-bottom: 2px solid #e0e0e0; margin-bottom: 24px; overflow-x: auto; }
+.tab-btn { padding: 12px 24px; border: none; background: none; font-size: 0.92rem; font-weight: 600; color: #888; cursor: pointer; position: relative; white-space: nowrap; transition: color 0.2s; border-bottom: 2px solid transparent; margin-bottom: -2px; }
+.tab-btn:hover { color: #11998e; }
+.tab-btn.active { color: #11998e; background: #f0faf8; border-bottom-color: #11998e; }
+.tab-btn.active::after { content: ''; position: absolute; bottom: -2px; left: 0; right: 0; height: 2px; background: #11998e; border-radius: 2px 2px 0 0; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+.card { background: #fff; border-radius: 10px; padding: 24px; border: 1px solid #eee; margin-bottom: 20px; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.form-group { display: flex; flex-direction: column; }
+.form-group label { font-size: 0.72rem; font-weight: 600; color: #999; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.3px; }
+.form-group input, .form-group select, .form-group textarea { padding: 8px 12px; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 0.85rem; outline: none; transition: border-color 0.2s; background: #fafafa; font-family: inherit; }
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #11998e; background: #fff; }
+.btn { padding: 10px 24px; border: none; border-radius: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: opacity 0.15s; display: inline-flex; align-items: center; gap: 6px; }
+.btn-primary { background: #11998e; color: #fff; }
+.btn-primary:hover { opacity: 0.85; }
+.btn-sm { padding: 6px 14px; font-size: 0.8rem; border-radius: 6px; }
+.btn-delete { background: #ffebee; color: #dc3545; }
+.btn-delete:hover { background: #ffcdd2; }
+.btn-cancel { background: #f5f5f5; color: #666; }
+.btn-export { background: #e3f2fd; color: #1565c0; }
+.btn-export:hover { background: #bbdefb; }
+.btn-add-item { background: #e8f5e9; color: #2e7d32; }
+.btn-add-item:hover { background: #c8e6c9; }
+.btn-secondary { background: #fff3e0; color: #e65100; }
+.btn-secondary:hover { background: #ffe0b2; }
+.btn-send { background: #e3f2fd; color: #1565c0; }
+.btn-send:hover { background: #bbdefb; }
+.btn-print { background: #f3e5f5; color: #7b1fa2; }
+.btn-print:hover { background: #e1bee7; }
+.btn-remind { background: #fff8e1; color: #f57f17; }
+.btn-remind:hover { background: #fff9c4; }
+.btn-draft { background: #fafafa; color: #555; border: 1px solid #e0e0e0; }
+.btn-draft:hover { background: #f0f0f0; }
+.table-wrapper { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+thead th { background: #fafafa; padding: 12px 14px; text-align: left; font-size: 0.72rem; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: 0.3px; border-bottom: 1px solid #eee; white-space: nowrap; }
+tbody td { padding: 11px 14px; border-bottom: 1px solid #f5f5f5; color: #444; }
+tbody tr:hover { background: #fafafa; }
+.item-rows { margin: 16px 0; }
+.item-row { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid #f5f5f5; }
+.item-row input { padding: 8px 12px; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 0.85rem; outline: none; }
+.item-row input:focus { border-color: #11998e; }
+.item-row-header { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 10px; padding: 8px 0; font-weight: 600; font-size: 0.72rem; color: #999; text-transform: uppercase; letter-spacing: 0.3px; }
+.remove-item { background: none; border: none; color: #dc3545; font-size: 1.1rem; cursor: pointer; padding: 4px 8px; }
+/* ── Product Autocomplete ── */
+.item-name-wrap { position: relative; }
+.prod-ac {
+    position: absolute; top: 100%; left: 0; right: 0; z-index: 200;
+    background: #fff; border: 1px solid #e0e0e0; border-radius: 8px;
+    max-height: 220px; overflow-y: auto; display: none;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+}
+.prod-ac.show { display: block; }
+.prod-ac-item {
+    padding: 8px 12px; cursor: pointer; display: flex;
+    justify-content: space-between; align-items: center;
+    border-bottom: 1px solid #f5f5f5; font-size: 0.85rem;
+}
+.prod-ac-item:last-child { border-bottom: none; }
+.prod-ac-item:hover, .prod-ac-item.active { background: #f0faf8; }
+.prod-ac-item .pac-name { font-weight: 600; color: #1a1a1a; }
+.prod-ac-item .pac-price { font-weight: 700; color: #11998e; white-space: nowrap; }
+.running-total { display: flex; align-items: center; gap: 12px; padding: 14px 18px; background: #fafafa; border: 1px solid #eee; border-radius: 10px; margin: 16px 0; }
+.running-total .rt-label { font-weight: 600; color: #555; }
+.running-total .rt-value { font-size: 1.3rem; font-weight: 800; color: #11998e; }
+.totals-breakdown { display: flex; flex-direction: column; gap: 6px; margin-left: auto; font-size: 0.85rem; color: #555; }
+.totals-breakdown .tbd-row { display: flex; justify-content: space-between; gap: 24px; }
+.totals-breakdown .tbd-row strong { color: #11998e; }
+.status-badge { display: inline-block; padding: 3px 10px; border-radius: 10px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
+.status-draft { background: #e0e0e0; color: #555; }
+.status-sent { background: #e3f2fd; color: #1565c0; }
+.status-partially_paid { background: #fff3e0; color: #e65100; }
+.status-paid { background: #e8f5e9; color: #2e7d32; }
+.status-overdue { background: #ffebee; color: #c62828; }
+.status-cancelled { background: #e0e0e0; color: #999; text-decoration: line-through; }
+.status-completed { background: #e8f5e9; color: #2e7d32; }
+.status-pending { background: #fff3e0; color: #e65100; }
+.kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 20px; }
+.kpi-card { background: #fff; border-radius: 10px; padding: 18px 20px; border: 1px solid #eee; text-align: center; }
+.kpi-card .kpi-label { font-size: 0.72rem; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 6px; }
+.kpi-card .kpi-value { font-size: 1.35rem; font-weight: 800; color: #1a1a1a; }
+.kpi-card.kpi-green .kpi-value { color: #2e7d32; }
+.kpi-card.kpi-orange .kpi-value { color: #e65100; }
+.kpi-card.kpi-red .kpi-value { color: #c62828; }
+.kpi-card.kpi-teal .kpi-value { color: #11998e; }
+.aging-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.aging-bucket { background: #fff; border-radius: 10px; padding: 14px 16px; border: 1px solid #eee; text-align: center; }
+.aging-bucket .ab-label { font-size: 0.72rem; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 4px; }
+.aging-bucket .ab-value { font-size: 1.15rem; font-weight: 800; color: #c62828; }
+.filter-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.filter-bar input, .filter-bar select { padding: 8px 12px; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 0.85rem; outline: none; transition: border-color 0.2s; }
+.filter-bar input:focus, .filter-bar select:focus { border-color: #11998e; }
+.filter-bar input { min-width: 220px; }
+.detail-toggle { cursor: pointer; color: #11998e; font-weight: 600; text-decoration: underline; }
+.detail-panel { display: none; padding: 16px; background: #fafafa; border-radius: 8px; margin: 8px 0; border-left: 4px solid #11998e; }
+.detail-panel.open { display: block; }
+.detail-panel h4 { font-size: 0.88rem; color: #1a1a1a; margin-bottom: 10px; }
+.detail-panel table { font-size: 0.82rem; }
+.detail-panel table th { padding: 8px 10px; font-size: 0.72rem; }
+.detail-panel table td { padding: 8px 10px; }
+.inline-form { display: none; padding: 16px; background: #fafafa; border: 1px solid #eee; border-radius: 10px; margin-bottom: 16px; }
+.inline-form.open { display: block; }
+.toast-container { position: fixed; top: 80px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+.toast { padding: 14px 22px; border-radius: 8px; font-size: 0.88rem; font-weight: 500; color: #fff; animation: toastIn 0.35s ease; min-width: 280px; display: flex; align-items: center; gap: 10px; }
+.toast.success { background: #11998e; }
+.toast.error { background: #dc3545; }
+@keyframes toastIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes toastOut { from { opacity: 1; } to { opacity: 0; transform: translateX(40px); } }
+@media (max-width: 768px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .filter-bar { flex-direction: column; align-items: stretch; }
+    .filter-bar input { min-width: 100%; }
+    .item-row { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .item-row-header { display: none; }
+    .tab-btn { padding: 10px 12px; font-size: 0.78rem; }
+    .kpi-row, .aging-row { grid-template-columns: 1fr 1fr; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>🧾 Invoice Management</h1>
+    <p>Create, track, and manage formal invoices, payments, and credit notes</p>
+</div>
+<div class="toast-container" id="toastContainer"></div>
+
+<div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('create')">🆕 Create Invoice</button>
+    <button class="tab-btn" onclick="switchTab('all')">📄 All Invoices</button>
+    <button class="tab-btn" onclick="switchTab('payments')">💰 Payments</button>
+    <button class="tab-btn" onclick="switchTab('creditnotes')">📋 Credit Notes</button>
+    <button class="tab-btn" onclick="switchTab('overdue')">⚠️ Overdue</button>
+</div>
+
+<!-- ═══════ TAB 1: Create Invoice ═══════ -->
+<div class="tab-panel active" id="tab-create">
+    <div class="card">
+        <h3 style="margin-bottom:18px;color:#1a1a1a;">New Invoice</h3>
+        <form id="invoiceForm" onsubmit="event.preventDefault();">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="invCustName">Customer Name *</label>
+                    <input type="text" id="invCustName" list="customerList" required placeholder="Select or type customer name">
+                    <datalist id="customerList">
+                        {% for c in customers %}<option value="{{ c.name }}" data-phone="{{ c.phone }}" data-email="{{ c.email|default('') }}">{% endfor %}
+                    </datalist>
+                </div>
+                <div class="form-group">
+                    <label for="invCustPhone">Phone</label>
+                    <input type="tel" id="invCustPhone" placeholder="10-digit number" pattern="[0-9]{10}" maxlength="10">
+                </div>
+                <div class="form-group">
+                    <label for="invCustEmail">Email</label>
+                    <input type="email" id="invCustEmail" placeholder="customer@email.com">
+                </div>
+            </div>
+            <div class="form-grid" style="margin-top:16px;">
+                <div class="form-group">
+                    <label for="invDate">Invoice Date</label>
+                    <input type="date" id="invDate">
+                </div>
+                <div class="form-group">
+                    <label for="invPayTerms">Payment Terms</label>
+                    <select id="invPayTerms" onchange="calcDueDate()">
+                        <option value="7">Net 7 Days</option>
+                        <option value="15">Net 15 Days</option>
+                        <option value="30" selected>Net 30 Days</option>
+                        <option value="45">Net 45 Days</option>
+                        <option value="60">Net 60 Days</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="invDueDate">Due Date</label>
+                    <input type="date" id="invDueDate">
+                </div>
+                <div class="form-group">
+                    <label for="invReference">Reference / Quotation #</label>
+                    <input type="text" id="invReference" placeholder="e.g. QUO-0012">
+                </div>
+            </div>
+            <h4 style="margin:20px 0 10px;color:#555;">Line Items</h4>
+            <div class="item-row-header"><span>Product / Description</span><span>Qty</span><span>Unit Price</span><span>Total</span><span></span></div>
+            <div class="item-rows" id="invoiceItems">
+                <div class="item-row" data-idx="0">
+                    <div class="item-name-wrap">
+                        <input type="text" class="item-name" placeholder="Type product name..." autocomplete="off" oninput="onItemNameInput(this)" onkeydown="onItemNameKey(event, this)">
+                        <div class="prod-ac"></div>
+                    </div>
+                    <input type="number" class="item-qty" value="1" min="1" oninput="calcItemRow(this)">
+                    <input type="number" class="item-price" value="0" min="0" step="0.01" oninput="calcItemRow(this)">
+                    <span class="item-total" style="font-weight:700;color:#11998e;">₹0.00</span>
+                    <button type="button" class="remove-item" onclick="removeItemRow(this)">✕</button>
+                </div>
+            </div>
+            <button type="button" class="btn btn-sm btn-add-item" onclick="addItemRow('invoiceItems')">➕ Add Item</button>
+            <div class="form-grid" style="margin-top:16px;">
+                <div class="form-group">
+                    <label for="invDiscount">Discount (₹)</label>
+                    <input type="number" id="invDiscount" value="0" min="0" step="0.01" oninput="updateInvoiceTotal()">
+                </div>
+            </div>
+            <div class="running-total">
+                <div><span class="rt-label">Invoice Total:</span> <span class="rt-value" id="invoiceTotal">₹0.00</span></div>
+                <div class="totals-breakdown">
+                    <div class="tbd-row"><span>Subtotal:</span><strong id="invoiceSubtotal">₹0.00</strong></div>
+                    <div class="tbd-row"><span>Discount:</span><strong id="invoiceDiscountDisplay">-₹0.00</strong></div>
+                </div>
+            </div>
+            <div class="form-grid" style="margin-top:16px;">
+                <div class="form-group"><label for="invNotes">Notes</label><textarea id="invNotes" rows="3" placeholder="Additional notes for the customer"></textarea></div>
+                <div class="form-group"><label for="invTerms">Terms &amp; Conditions</label><textarea id="invTerms" rows="3" placeholder="Payment terms, late fees, etc."></textarea></div>
+            </div>
+            <div style="margin-top:20px;display:flex;gap:12px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-draft" onclick="saveInvoice('draft')">📝 Save Draft</button>
+                <button type="button" class="btn btn-primary" onclick="saveInvoice('sent')">📤 Issue Invoice</button>
+                <button type="button" class="btn btn-cancel" onclick="resetInvoiceForm()">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ═══════ TAB 2: All Invoices ═══════ -->
+<div class="tab-panel" id="tab-all">
+    <div class="kpi-row">
+        <div class="kpi-card kpi-teal"><div class="kpi-label">Total Invoiced</div><div class="kpi-value" id="kpiTotalInvoiced">₹0.00</div></div>
+        <div class="kpi-card kpi-green"><div class="kpi-label">Total Received</div><div class="kpi-value" id="kpiTotalReceived">₹0.00</div></div>
+        <div class="kpi-card kpi-orange"><div class="kpi-label">Outstanding</div><div class="kpi-value" id="kpiOutstanding">₹0.00</div></div>
+        <div class="kpi-card kpi-red"><div class="kpi-label">Overdue</div><div class="kpi-value" id="kpiOverdue">₹0.00</div></div>
+    </div>
+    <div class="card">
+        <div class="filter-bar">
+            <input type="text" id="invSearch" placeholder="🔍 Search invoice, customer..." oninput="filterInvoices()">
+            <select id="invStatusFilter" onchange="filterInvoices()">
+                <option value="">All Statuses</option><option value="draft">Draft</option><option value="sent">Sent</option>
+                <option value="partially_paid">Partially Paid</option><option value="paid">Paid</option>
+                <option value="overdue">Overdue</option><option value="cancelled">Cancelled</option>
+            </select>
+            <input type="date" id="invDateFrom" onchange="filterInvoices()" title="From date">
+            <input type="date" id="invDateTo" onchange="filterInvoices()" title="To date">
+            <button class="btn btn-sm btn-export" onclick="exportInvoicesCSV()">📥 Export CSV</button>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead><tr><th></th><th>Invoice #</th><th>Customer</th><th>Amount</th><th>Paid</th><th>Balance</th><th>Status</th><th>Due Date</th><th>Actions</th></tr></thead>
+                <tbody id="invoicesBody">
+                    {% for inv in invoices %}
+                    {% set balance = inv.grand_total - inv.amount_paid|default(0) %}
+                    <tr class="inv-row" data-id="{{ inv.id }}" data-status="{{ inv.status }}" data-customer="{{ inv.customer_name|lower }}" data-number="{{ inv.invoice_number|lower }}" data-date="{{ inv.created_at }}" data-due="{{ inv.due_date }}" data-amount="{{ inv.grand_total }}" data-paid="{{ inv.amount_paid|default(0) }}" data-balance="{{ balance }}">
+                        <td><span class="detail-toggle" onclick="toggleInvDetail('{{ inv.id }}')">▶</span></td>
+                        <td style="font-weight:600;">{{ inv.invoice_number }}</td>
+                        <td>{{ inv.customer_name }}</td>
+                        <td>₹{{ '{:,.2f}'.format(inv.grand_total) }}</td>
+                        <td style="color:#2e7d32;">₹{{ '{:,.2f}'.format(inv.amount_paid|default(0)) }}</td>
+                        <td style="color:#c62828;font-weight:700;">₹{{ '{:,.2f}'.format(balance) }}</td>
+                        <td><span class="status-badge status-{{ inv.status }}">{{ inv.status|replace('_',' ')|title }}</span></td>
+                        <td>{{ inv.due_date }}</td>
+                        <td style="display:flex;gap:6px;flex-wrap:wrap;">
+                            {% if inv.status != 'paid' and inv.status != 'cancelled' %}<button class="btn btn-sm btn-primary" onclick="recordPayment('{{ inv.invoice_number }}')">💰 Pay</button>{% endif %}
+                            {% if inv.status == 'draft' %}<button class="btn btn-sm btn-send" onclick="sendInvoice('{{ inv.id }}')">📤 Send</button>{% endif %}
+                            <a href="/api/invoices/{{ inv.id }}/pdf" target="_blank" class="btn btn-sm btn-print" title="Download PDF">📄 PDF</a>
+                            <button class="btn btn-sm btn-secondary" onclick="createPaymentLink('{{ inv.invoice_number }}')" title="Payment Link">� Pay Link</button>
+                            {% if inv.status != 'cancelled' and inv.status != 'paid' %}<button class="btn btn-sm btn-delete" onclick="cancelInvoice('{{ inv.id }}')">✕</button>{% endif %}
+                        </td>
+                    </tr>
+                    <tr class="detail-row" id="invdetail-{{ inv.id }}" style="display:none;">
+                        <td colspan="9">
+                            <div class="detail-panel open">
+                                <h4>Line Items</h4>
+                                <table>
+                                    <thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead>
+                                    <tbody>{% for item in inv['items'] %}<tr><td>{{ item.name }}</td><td>{{ item.qty }}</td><td>₹{{ '{:,.2f}'.format(item.price) }}</td><td>₹{{ '{:,.2f}'.format(item.qty * item.price) }}</td></tr>{% endfor %}</tbody>
+                                </table>
+                                {% if inv.notes %}<p style="margin-top:10px;font-size:0.84rem;color:#666;"><strong>Notes:</strong> {{ inv.notes }}</p>{% endif %}
+                                {% if inv.reference %}<p style="font-size:0.84rem;color:#666;"><strong>Ref:</strong> {{ inv.reference }}</p>{% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% if not invoices %}<tr><td colspan="9" style="text-align:center;padding:40px;color:#aaa;">No invoices found. Create your first invoice above.</td></tr>{% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════ TAB 3: Payments ═══════ -->
+<div class="tab-panel" id="tab-payments">
+    <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+            <h3 style="color:#1a1a1a;">Payment History</h3>
+            <div style="display:flex;gap:8px;">
+                <button class="btn btn-sm btn-export no-print" onclick="window.print()">🖨️ Print</button>
+                <button class="btn btn-sm btn-primary" onclick="toggleNewPaymentForm()">➕ Record Payment</button>
+            </div>
+        </div>
+        <div class="inline-form" id="newPaymentForm">
+            <h4 style="margin-bottom:14px;color:#555;">Record New Payment</h4>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="payInvSelect">Invoice *</label>
+                    <select id="payInvSelect" required onchange="showInvBalance()">
+                        <option value="">-- Select Invoice --</option>
+                        {% for inv in invoices %}{% if inv.status not in ['paid','cancelled'] %}{% set bal = inv.grand_total - inv.amount_paid|default(0) %}
+                        <option value="{{ inv.invoice_number }}" data-balance="{{ bal }}" data-customer="{{ inv.customer_name }}">{{ inv.invoice_number }} — {{ inv.customer_name }} (Balance: ₹{{ '{:,.2f}'.format(bal) }})</option>
+                        {% endif %}{% endfor %}
+                    </select>
+                </div>
+                <div class="form-group"><label for="payAmount">Amount (₹) *</label><input type="number" id="payAmount" required min="0.01" step="0.01" placeholder="0.00"></div>
+                <div class="form-group">
+                    <label for="payMethod">Payment Method</label>
+                    <select id="payMethod"><option value="cash">Cash</option><option value="upi">UPI</option><option value="bank_transfer">Bank Transfer</option><option value="cheque">Cheque</option><option value="card">Card</option><option value="other">Other</option></select>
+                </div>
+                <div class="form-group"><label for="payReference">Reference / Txn ID</label><input type="text" id="payReference" placeholder="Transaction reference"></div>
+                <div class="form-group" style="grid-column:1/-1;"><label for="payNote">Note</label><textarea id="payNote" rows="2" placeholder="Optional payment note"></textarea></div>
+            </div>
+            <div id="payBalanceInfo" style="display:none;margin:12px 0;padding:12px 18px;background:#fff3e0;border-radius:8px;font-size:0.88rem;">Outstanding Balance: <strong id="payBalanceValue">₹0.00</strong></div>
+            <div style="margin-top:14px;display:flex;gap:10px;">
+                <button class="btn btn-primary" onclick="submitPayment()">💰 Record Payment</button>
+                <button class="btn btn-cancel" onclick="toggleNewPaymentForm()">Cancel</button>
+            </div>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead><tr><th>Payment #</th><th>Invoice</th><th>Customer</th><th>Amount</th><th>Method</th><th>Date</th><th>Status</th></tr></thead>
+                <tbody id="paymentsBody">
+                    {% for p in payments %}
+                    <tr>
+                        <td style="font-weight:600;">{{ p.payment_number|default('PAY-'~loop.index) }}</td>
+                        <td>{{ p.invoice_number }}</td><td>{{ p.customer_name }}</td>
+                        <td style="color:#2e7d32;font-weight:600;">₹{{ '{:,.2f}'.format(p.amount) }}</td>
+                        <td>{{ p.payment_method|default('cash')|title }}</td><td>{{ p.created_at }}</td>
+                        <td><span class="status-badge status-completed">Completed</span></td>
+                    </tr>
+                    {% endfor %}
+                    {% if not payments %}<tr><td colspan="7" style="text-align:center;padding:40px;color:#aaa;">No payments recorded yet</td></tr>{% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════ TAB 4: Credit Notes ═══════ -->
+<div class="tab-panel" id="tab-creditnotes">
+    <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+            <h3 style="color:#1a1a1a;">Credit Notes</h3>
+            <div style="display:flex;gap:8px;">
+                <button class="btn btn-sm btn-export no-print" onclick="window.print()">🖨️ Print</button>
+                <button class="btn btn-sm btn-primary" onclick="toggleCreditNoteForm()">➕ Create Credit Note</button>
+            </div>
+        </div>
+        <div class="inline-form" id="creditNoteForm">
+            <h4 style="margin-bottom:14px;color:#555;">New Credit Note</h4>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="cnInvSelect">Invoice *</label>
+                    <select id="cnInvSelect" required><option value="">-- Select Invoice --</option>
+                        {% for inv in invoices %}{% if inv.status != 'cancelled' %}<option value="{{ inv.invoice_number }}">{{ inv.invoice_number }} — {{ inv.customer_name }} (₹{{ '{:,.2f}'.format(inv.grand_total) }})</option>{% endif %}{% endfor %}
+                    </select>
+                </div>
+                <div class="form-group"><label for="cnAmount">Amount (₹) *</label><input type="number" id="cnAmount" required min="0.01" step="0.01" placeholder="0.00"></div>
+                <div class="form-group" style="grid-column:1/-1;"><label for="cnReason">Reason *</label><textarea id="cnReason" rows="2" required placeholder="Reason for credit note (e.g. returned goods, overcharge)"></textarea></div>
+            </div>
+            <div style="margin-top:14px;display:flex;gap:10px;">
+                <button class="btn btn-primary" onclick="createCreditNote()">📋 Create Credit Note</button>
+                <button class="btn btn-cancel" onclick="toggleCreditNoteForm()">Cancel</button>
+            </div>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead><tr><th>CN #</th><th>Invoice</th><th>Customer</th><th>Amount</th><th>Reason</th><th>Date</th><th>Status</th></tr></thead>
+                <tbody id="creditNotesBody"><tr id="cnEmptyRow"><td colspan="7" style="text-align:center;padding:40px;color:#aaa;">No credit notes yet</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+            <h3 style="color:#1a1a1a;">Debit Notes</h3>
+            <button class="btn btn-sm btn-secondary" onclick="toggleDebitNoteForm()">➕ Create Debit Note</button>
+        </div>
+        <div class="inline-form" id="debitNoteForm">
+            <h4 style="margin-bottom:14px;color:#555;">New Debit Note</h4>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="dnInvSelect">Invoice *</label>
+                    <select id="dnInvSelect" required><option value="">-- Select Invoice --</option>
+                        {% for inv in invoices %}{% if inv.status != 'cancelled' %}<option value="{{ inv.invoice_number }}">{{ inv.invoice_number }} — {{ inv.customer_name }} (₹{{ '{:,.2f}'.format(inv.grand_total) }})</option>{% endif %}{% endfor %}
+                    </select>
+                </div>
+                <div class="form-group"><label for="dnAmount">Amount (₹) *</label><input type="number" id="dnAmount" required min="0.01" step="0.01" placeholder="0.00"></div>
+                <div class="form-group" style="grid-column:1/-1;"><label for="dnReason">Reason *</label><textarea id="dnReason" rows="2" required placeholder="Reason for debit note (e.g. additional charges, corrections)"></textarea></div>
+            </div>
+            <div style="margin-top:14px;display:flex;gap:10px;">
+                <button class="btn btn-secondary" onclick="createDebitNote()">📋 Create Debit Note</button>
+                <button class="btn btn-cancel" onclick="toggleDebitNoteForm()">Cancel</button>
+            </div>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead><tr><th>DN #</th><th>Invoice</th><th>Customer</th><th>Amount</th><th>Reason</th><th>Date</th><th>Status</th></tr></thead>
+                <tbody id="debitNotesBody"><tr id="dnEmptyRow"><td colspan="7" style="text-align:center;padding:40px;color:#aaa;">No debit notes yet</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════ TAB 5: Overdue ═══════ -->
+<div class="tab-panel" id="tab-overdue">
+    <div class="aging-row" id="agingBuckets">
+        <div class="aging-bucket"><div class="ab-label">Current</div><div class="ab-value" id="ageCurrent">₹0.00</div></div>
+        <div class="aging-bucket"><div class="ab-label">1–30 Days</div><div class="ab-value" id="age1_30">₹0.00</div></div>
+        <div class="aging-bucket"><div class="ab-label">31–60 Days</div><div class="ab-value" id="age31_60">₹0.00</div></div>
+        <div class="aging-bucket"><div class="ab-label">61–90 Days</div><div class="ab-value" id="age61_90">₹0.00</div></div>
+        <div class="aging-bucket"><div class="ab-label">90+ Days</div><div class="ab-value" id="age90plus">₹0.00</div></div>
+    </div>
+    <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+            <h3 style="color:#c62828;">Overdue Invoices</h3>
+            <div style="display:flex;gap:8px;">
+                <button class="btn btn-sm btn-export no-print" onclick="window.print()">🖨️ Print</button>
+                <button class="btn btn-sm btn-remind" onclick="sendAllReminders()">📧 Send All Reminders</button>
+            </div>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead><tr><th>Invoice #</th><th>Customer</th><th>Amount</th><th>Balance</th><th>Due Date</th><th>Days Overdue</th><th>Actions</th></tr></thead>
+                <tbody id="overdueBody"><tr id="overdueEmptyRow"><td colspan="7" style="text-align:center;padding:40px;color:#aaa;">No overdue invoices</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const customersData = {{ customers|tojson if customers else '[]'|safe }};
+const invoicesData  = {{ invoices|tojson if invoices else '[]'|safe }};
+const paymentsData  = {{ payments|tojson if payments else '[]'|safe }};
+const products = {{ products|tojson if products else '[]'|safe }};
+const fmt = v => '₹' + v.toLocaleString('en-IN', { minimumFractionDigits: 2 });
+
+/* ── Toast ── */
+function showToast(message, type = 'success') {
+    const c = document.getElementById('toastContainer'), t = document.createElement('div');
+    t.className = 'toast ' + type;
+    t.innerHTML = (type === 'success' ? '✅' : '❌') + ' ' + message;
+    c.appendChild(t);
+    setTimeout(() => { t.style.animation = 'toastOut 0.3s ease forwards'; setTimeout(() => t.remove(), 300); }, 3500);
+}
+
+/* ── Tab Switching ── */
+const tabNames = ['create', 'all', 'payments', 'creditnotes', 'overdue'];
+function switchTab(name) {
+    document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === tabNames.indexOf(name)));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    if (name === 'all') { loadInvoices(); computeKPIs(); }
+    if (name === 'payments') loadPayments();
+    if (name === 'creditnotes') { loadCreditNotes(); loadDebitNotes(); }
+    if (name === 'overdue') { loadOverdue(); loadAging(); }
+}
+
+/* ── Customer Auto-fill ── */
+document.getElementById('invCustName').addEventListener('change', function() {
+    const m = customersData.find(c => c.name === this.value);
+    if (m) { document.getElementById('invCustPhone').value = m.phone || ''; document.getElementById('invCustEmail').value = m.email || ''; }
+});
+
+/* ── Date Helpers ── */
+function todayStr() { return new Date().toISOString().slice(0, 10); }
+function addDays(ds, d) { const dt = new Date(ds); dt.setDate(dt.getDate() + d); return dt.toISOString().slice(0, 10); }
+function calcDueDate() {
+    const inv = document.getElementById('invDate').value || todayStr();
+    document.getElementById('invDueDate').value = addDays(inv, parseInt(document.getElementById('invPayTerms').value) || 30);
+}
+document.getElementById('invDate').addEventListener('change', calcDueDate);
+(function() { document.getElementById('invDate').value = todayStr(); calcDueDate(); })();
+
+/* ── Item Row Calculations ── */
+function calcItemRow(el) {
+    const row = el.closest('.item-row');
+    const q = parseFloat(row.querySelector('.item-qty').value) || 0;
+    const p = parseFloat(row.querySelector('.item-price').value) || 0;
+    row.querySelector('.item-total').textContent = '₹' + (q * p).toFixed(2);
+    updateInvoiceTotal();
+}
+function updateInvoiceTotal() {
+    let sub = 0;
+    document.querySelectorAll('#invoiceItems .item-row').forEach(r => {
+        sub += (parseFloat(r.querySelector('.item-qty').value) || 0) * (parseFloat(r.querySelector('.item-price').value) || 0);
+    });
+    const disc = parseFloat(document.getElementById('invDiscount').value) || 0;
+    document.getElementById('invoiceSubtotal').textContent = fmt(sub);
+    document.getElementById('invoiceDiscountDisplay').textContent = '-' + fmt(disc);
+    document.getElementById('invoiceTotal').textContent = fmt(Math.max(0, sub - disc));
+}
+function addItemRow(cid) {
+    const c = document.getElementById(cid), r = document.createElement('div');
+    r.className = 'item-row'; r.dataset.idx = c.children.length;
+    r.innerHTML = `<div class="item-name-wrap"><input type="text" class="item-name" placeholder="Type product name..." autocomplete="off" oninput="onItemNameInput(this)" onkeydown="onItemNameKey(event, this)"><div class="prod-ac"></div></div><input type="number" class="item-qty" value="1" min="1" oninput="calcItemRow(this)"><input type="number" class="item-price" value="0" min="0" step="0.01" oninput="calcItemRow(this)"><span class="item-total" style="font-weight:700;color:#11998e;">₹0.00</span><button type="button" class="remove-item" onclick="removeItemRow(this)">✕</button>`;
+    c.appendChild(r);
+}
+function removeItemRow(btn) {
+    const row = btn.closest('.item-row'), c = row.closest('.item-rows');
+    if (c.children.length > 1) { row.remove(); updateInvoiceTotal(); }
+}
+
+/* ── Save / Issue Invoice ── */
+function saveInvoice(status) {
+    const name = document.getElementById('invCustName').value.trim();
+    if (!name) { showToast('Customer name is required', 'error'); return; }
+    const items = [];
+    document.querySelectorAll('#invoiceItems .item-row').forEach(r => {
+        const n = r.querySelector('.item-name').value.trim(), q = parseFloat(r.querySelector('.item-qty').value) || 0, p = parseFloat(r.querySelector('.item-price').value) || 0;
+        if (n && q > 0) items.push({ name: n, qty: q, price: p });
+    });
+    if (!items.length) { showToast('Add at least one line item', 'error'); return; }
+    const subtotal = items.reduce((s, item) => s + (item.qty * item.price), 0);
+    const discount = parseFloat(document.getElementById('invDiscount').value) || 0;
+    const grand_total = Math.max(subtotal - discount, 0);
+    fetch('/api/invoices/add', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            customer_name: name, customer_phone: document.getElementById('invCustPhone').value.trim(),
+            customer_email: document.getElementById('invCustEmail').value.trim(),
+            date: document.getElementById('invDate').value, due_date: document.getElementById('invDueDate').value,
+            payment_terms: parseInt(document.getElementById('invPayTerms').value),
+            reference: document.getElementById('invReference').value.trim(), items,
+            subtotal, discount, grand_total,
+            notes: document.getElementById('invNotes').value.trim(), terms: document.getElementById('invTerms').value.trim(), status
+        })
+    }).then(r => r.json()).then(res => {
+        if (res.success) { showToast(status === 'draft' ? 'Invoice saved as draft!' : 'Invoice issued!'); setTimeout(() => location.reload(), 800); }
+        else showToast(res.message || 'Failed to save invoice', 'error');
+    }).catch(() => showToast('Network error', 'error'));
+}
+function resetInvoiceForm() {
+    document.getElementById('invoiceForm').reset();
+    const c = document.getElementById('invoiceItems');
+    while (c.children.length > 1) c.removeChild(c.lastChild);
+    const f = c.querySelector('.item-row');
+    if (f) { f.querySelector('.item-name').value = ''; f.querySelector('.item-qty').value = 1; f.querySelector('.item-price').value = 0; f.querySelector('.item-total').textContent = '₹0.00'; }
+    ['invoiceTotal','invoiceSubtotal'].forEach(id => document.getElementById(id).textContent = '₹0.00');
+    document.getElementById('invoiceDiscountDisplay').textContent = '-₹0.00';
+    document.getElementById('invDate').value = todayStr(); calcDueDate();
+}
+
+/* ── KPIs (from DOM) ── */
+function computeKPIs() {
+    let ti = 0, tr = 0, os = 0, od = 0; const today = todayStr();
+    document.querySelectorAll('.inv-row').forEach(r => {
+        const a = parseFloat(r.dataset.amount) || 0, p = parseFloat(r.dataset.paid) || 0, b = parseFloat(r.dataset.balance) || 0, s = r.dataset.status;
+        ti += a; tr += p;
+        if (s !== 'paid' && s !== 'cancelled') os += b;
+        if (s === 'overdue' || (r.dataset.due < today && s !== 'paid' && s !== 'cancelled')) od += b;
+    });
+    document.getElementById('kpiTotalInvoiced').textContent = fmt(ti);
+    document.getElementById('kpiTotalReceived').textContent = fmt(tr);
+    document.getElementById('kpiOutstanding').textContent = fmt(os);
+    document.getElementById('kpiOverdue').textContent = fmt(od);
+}
+
+/* ── Load Invoices (API refresh) ── */
+function loadInvoices() {
+    fetch('/api/invoices').then(r => r.json()).then(res => {
+        if (!res.success) return;
+        let ti = 0, tr = 0, os = 0, od = 0; const today = todayStr();
+        (res.invoices || []).forEach(inv => {
+            ti += inv.grand_total || 0; tr += inv.amount_paid || 0;
+            const b = (inv.grand_total || 0) - (inv.amount_paid || 0);
+            if (inv.status !== 'paid' && inv.status !== 'cancelled') os += b;
+            if (inv.status === 'overdue' || (inv.due_date < today && inv.status !== 'paid' && inv.status !== 'cancelled')) od += b;
+        });
+        document.getElementById('kpiTotalInvoiced').textContent = fmt(ti);
+        document.getElementById('kpiTotalReceived').textContent = fmt(tr);
+        document.getElementById('kpiOutstanding').textContent = fmt(os);
+        document.getElementById('kpiOverdue').textContent = fmt(od);
+    }).catch(() => {});
+}
+
+/* ── Filter Invoices ── */
+function filterInvoices() {
+    const q = document.getElementById('invSearch').value.toLowerCase(), s = document.getElementById('invStatusFilter').value;
+    const from = document.getElementById('invDateFrom').value, to = document.getElementById('invDateTo').value;
+    document.querySelectorAll('.inv-row').forEach(r => {
+        let show = true;
+        if (q && !r.dataset.customer.includes(q) && !r.dataset.number.includes(q)) show = false;
+        if (s && r.dataset.status !== s) show = false;
+        if (from && r.dataset.date < from) show = false;
+        if (to && r.dataset.date > to) show = false;
+        r.style.display = show ? '' : 'none';
+        const d = document.getElementById('invdetail-' + r.dataset.id);
+        if (d && !show) d.style.display = 'none';
+    });
+}
+
+/* ── Detail Toggle ── */
+function toggleInvDetail(id) {
+    const r = document.getElementById('invdetail-' + id), t = r.previousElementSibling.querySelector('.detail-toggle');
+    if (r.style.display === 'none') { r.style.display = ''; t.textContent = '▼'; }
+    else { r.style.display = 'none'; t.textContent = '▶'; }
+}
+
+/* ── Invoice Actions ── */
+function sendInvoice(id) {
+    if (!confirm('Send this invoice to the customer?')) return;
+    fetch('/api/invoices/' + id + '/send', { method: 'POST', headers: { 'Content-Type': 'application/json' } })
+    .then(r => r.json()).then(res => { if (res.success) { showToast('Invoice sent!'); setTimeout(() => location.reload(), 800); } else showToast(res.message || 'Failed to send', 'error'); })
+    .catch(() => showToast('Network error', 'error'));
+}
+function cancelInvoice(id) {
+    if (!confirm('Cancel this invoice? This cannot be undone.')) return;
+    fetch('/api/invoices/' + id + '/cancel', { method: 'POST', headers: { 'Content-Type': 'application/json' } })
+    .then(r => r.json()).then(res => { if (res.success) { showToast('Invoice cancelled'); setTimeout(() => location.reload(), 800); } else showToast(res.message || 'Failed to cancel', 'error'); })
+    .catch(() => showToast('Network error', 'error'));
+}
+function printInvoice(id) { window.open('/api/invoices/' + id + '/pdf', '_blank'); }
+function createPaymentLink(invNumber) {
+    fetch('/api/payment-gateway/create-link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ invoice_number: invNumber }) })
+    .then(r => r.json()).then(res => {
+        if (res.success) {
+            const url = res.link.short_url;
+            navigator.clipboard.writeText(url).catch(() => {});
+            if (confirm('Payment link created!\n\n' + url + '\n\nOpen WhatsApp to share?')) {
+                window.open('https://wa.me/?text=' + encodeURIComponent('Please pay your invoice using this link: ' + url), '_blank');
+            } else { showToast('Payment link copied to clipboard!'); }
+        } else showToast(res.message || 'Payment gateway not configured', 'error');
+    }).catch(() => showToast('Set up Razorpay in Settings first', 'error'));
+}
+
+/* ── Payments ── */
+function recordPayment(invNum) {
+    switchTab('payments'); toggleNewPaymentForm(true);
+    const s = document.getElementById('payInvSelect');
+    for (let i = 0; i < s.options.length; i++) { if (s.options[i].value === invNum) { s.selectedIndex = i; break; } }
+    showInvBalance();
+}
+function toggleNewPaymentForm(force) {
+    const f = document.getElementById('newPaymentForm');
+    if (force === true) f.classList.add('open'); else f.classList.toggle('open');
+}
+function showInvBalance() {
+    const o = document.getElementById('payInvSelect').options[document.getElementById('payInvSelect').selectedIndex];
+    const info = document.getElementById('payBalanceInfo');
+    if (o && o.dataset.balance) { info.style.display = 'block'; document.getElementById('payBalanceValue').textContent = fmt(parseFloat(o.dataset.balance)); }
+    else info.style.display = 'none';
+}
+function submitPayment() {
+    const inv = document.getElementById('payInvSelect').value;
+    if (!inv) { showToast('Select an invoice', 'error'); return; }
+    const amt = parseFloat(document.getElementById('payAmount').value);
+    if (!amt || amt <= 0) { showToast('Enter a valid amount', 'error'); return; }
+    fetch('/api/payments/add', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ invoice_number: inv, amount: amt, payment_method: document.getElementById('payMethod').value, reference: document.getElementById('payReference').value.trim(), note: document.getElementById('payNote').value.trim() })
+    }).then(r => r.json()).then(res => { if (res.success) { showToast('Payment recorded!'); setTimeout(() => location.reload(), 800); } else showToast(res.message || 'Failed', 'error'); })
+    .catch(() => showToast('Network error', 'error'));
+}
+function loadPayments() {
+    fetch('/api/payments').then(r => r.json()).then(res => {
+        if (!res.success || !res.payments) return;
+        const b = document.getElementById('paymentsBody');
+        if (!res.payments.length) { b.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:40px;color:#aaa;">No payments recorded yet</td></tr>'; return; }
+        b.innerHTML = '';
+        res.payments.forEach((p, i) => { const tr = document.createElement('tr'); tr.innerHTML = `<td style="font-weight:600;">${p.payment_number||'PAY-'+(i+1)}</td><td>${p.invoice_number}</td><td>${p.customer_name}</td><td style="color:#2e7d32;font-weight:600;">${fmt(p.amount||0)}</td><td>${(p.payment_method||'cash').replace(/^\w/,c=>c.toUpperCase())}</td><td>${p.created_at||''}</td><td><span class="status-badge status-completed">Completed</span></td>`; b.appendChild(tr); });
+    }).catch(() => {});
+}
+
+/* ── Credit Notes ── */
+function toggleCreditNoteForm() { document.getElementById('creditNoteForm').classList.toggle('open'); }
+function createCreditNote() {
+    const inv = document.getElementById('cnInvSelect').value, amt = parseFloat(document.getElementById('cnAmount').value), reason = document.getElementById('cnReason').value.trim();
+    if (!inv) { showToast('Select an invoice', 'error'); return; }
+    if (!amt || amt <= 0) { showToast('Enter a valid amount', 'error'); return; }
+    if (!reason) { showToast('Enter a reason', 'error'); return; }
+    fetch('/api/credit-notes/add', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ invoice_number: inv, amount: amt, reason }) })
+    .then(r => r.json()).then(res => {
+        if (res.success) { showToast('Credit note created!'); toggleCreditNoteForm(); document.getElementById('cnInvSelect').value = ''; document.getElementById('cnAmount').value = ''; document.getElementById('cnReason').value = ''; loadCreditNotes(); }
+        else showToast(res.message || 'Failed', 'error');
+    }).catch(() => showToast('Network error', 'error'));
+}
+function loadCreditNotes() {
+    fetch('/api/credit-notes').then(r => r.json()).then(res => {
+        if (!res.success) return; const notes = res.credit_notes || [], b = document.getElementById('creditNotesBody');
+        if (!notes.length) { b.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:40px;color:#aaa;">No credit notes yet</td></tr>'; return; }
+        b.innerHTML = ''; notes.forEach(cn => { const tr = document.createElement('tr'); tr.innerHTML = `<td style="font-weight:600;">${cn.credit_note_number||cn.id}</td><td>${cn.invoice_number}</td><td>${cn.customer_name||'—'}</td><td style="color:#2e7d32;font-weight:600;">${fmt(cn.amount||0)}</td><td>${cn.reason||'—'}</td><td>${cn.created_at||'—'}</td><td><span class="status-badge status-completed">${cn.status||'Issued'}</span></td>`; b.appendChild(tr); });
+    }).catch(() => {});
+}
+
+/* ── Debit Notes ── */
+function toggleDebitNoteForm() { document.getElementById('debitNoteForm').classList.toggle('open'); }
+function createDebitNote() {
+    const inv = document.getElementById('dnInvSelect').value, amt = parseFloat(document.getElementById('dnAmount').value), reason = document.getElementById('dnReason').value.trim();
+    if (!inv) { showToast('Select an invoice', 'error'); return; }
+    if (!amt || amt <= 0) { showToast('Enter a valid amount', 'error'); return; }
+    if (!reason) { showToast('Enter a reason', 'error'); return; }
+    fetch('/api/debit-notes/add', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ invoice_number: inv, amount: amt, reason }) })
+    .then(r => r.json()).then(res => {
+        if (res.success) { showToast('Debit note created!'); toggleDebitNoteForm(); document.getElementById('dnInvSelect').value = ''; document.getElementById('dnAmount').value = ''; document.getElementById('dnReason').value = ''; loadDebitNotes(); }
+        else showToast(res.message || 'Failed', 'error');
+    }).catch(() => showToast('Network error', 'error'));
+}
+function loadDebitNotes() {
+    fetch('/api/debit-notes').then(r => r.json()).then(res => {
+        if (!res.success) return; const notes = res.debit_notes || [], b = document.getElementById('debitNotesBody');
+        if (!notes.length) { b.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:40px;color:#aaa;">No debit notes yet</td></tr>'; return; }
+        b.innerHTML = ''; notes.forEach(dn => { const tr = document.createElement('tr'); tr.innerHTML = `<td style="font-weight:600;">${dn.debit_note_number||dn.id}</td><td>${dn.invoice_number}</td><td>${dn.customer_name||'—'}</td><td style="color:#e65100;font-weight:600;">${fmt(dn.amount||0)}</td><td>${dn.reason||'—'}</td><td>${dn.created_at||'—'}</td><td><span class="status-badge status-pending">${dn.status||'Issued'}</span></td>`; b.appendChild(tr); });
+    }).catch(() => {});
+}
+
+/* ── Overdue ── */
+function loadOverdue() {
+    const today = new Date(todayStr()), body = document.getElementById('overdueBody'), rows = [];
+    document.querySelectorAll('.inv-row').forEach(r => {
+        const s = r.dataset.status, due = r.dataset.due;
+        if (s === 'paid' || s === 'cancelled' || !due) return;
+        const dd = new Date(due); if (dd >= today) return;
+        rows.push({ id: r.dataset.id, number: r.querySelector('td:nth-child(2)').textContent.trim(), customer: r.querySelector('td:nth-child(3)').textContent.trim(), amount: r.dataset.amount, balance: r.dataset.balance, due, daysOverdue: Math.floor((today - dd) / 864e5) });
+    });
+    fetch('/api/invoices/overdue').then(r => r.json()).then(res => {
+        if (res.success && res.invoices && res.invoices.length) {
+            body.innerHTML = ''; res.invoices.sort((a, b) => (b.days_overdue || 0) - (a.days_overdue || 0));
+            res.invoices.forEach(inv => { const b2 = (inv.grand_total||0)-(inv.amount_paid||0), tr = document.createElement('tr'); tr.innerHTML = `<td style="font-weight:600;">${inv.invoice_number}</td><td>${inv.customer_name}</td><td>${fmt(inv.grand_total||0)}</td><td style="color:#c62828;font-weight:700;">${fmt(b2)}</td><td>${inv.due_date}</td><td style="color:#c62828;font-weight:700;">${inv.days_overdue||0} days</td><td style="display:flex;gap:6px;"><button class="btn btn-sm btn-primary" onclick="recordPayment('${inv.invoice_number}')">💰 Pay</button><button class="btn btn-sm btn-remind" onclick="sendReminder('${inv.id}')">📧 Remind</button></td>`; body.appendChild(tr); });
+            return;
+        }
+        renderOverdueFromRows(rows, body);
+    }).catch(() => renderOverdueFromRows(rows, body));
+}
+function renderOverdueFromRows(rows, body) {
+    if (!rows.length) { body.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:40px;color:#aaa;">No overdue invoices</td></tr>'; return; }
+    rows.sort((a, b) => b.daysOverdue - a.daysOverdue); body.innerHTML = '';
+    rows.forEach(inv => { const tr = document.createElement('tr'); tr.innerHTML = `<td style="font-weight:600;">${inv.number}</td><td>${inv.customer}</td><td>${fmt(parseFloat(inv.amount))}</td><td style="color:#c62828;font-weight:700;">${fmt(parseFloat(inv.balance))}</td><td>${inv.due}</td><td style="color:#c62828;font-weight:700;">${inv.daysOverdue} days</td><td style="display:flex;gap:6px;"><button class="btn btn-sm btn-primary" onclick="recordPayment('${inv.number}')">💰 Pay</button><button class="btn btn-sm btn-remind" onclick="sendReminder('${inv.id}')">📧 Remind</button></td>`; body.appendChild(tr); });
+}
+
+/* ── Aging ── */
+function loadAging() {
+    const today = new Date(todayStr()); let cur = 0, d1 = 0, d2 = 0, d3 = 0, d4 = 0;
+    document.querySelectorAll('.inv-row').forEach(r => {
+        const s = r.dataset.status; if (s === 'paid' || s === 'cancelled') return;
+        const b = parseFloat(r.dataset.balance) || 0; if (b <= 0) return;
+        const due = r.dataset.due; if (!due) { cur += b; return; }
+        const days = Math.floor((today - new Date(due)) / 864e5);
+        if (days <= 0) cur += b; else if (days <= 30) d1 += b; else if (days <= 60) d2 += b; else if (days <= 90) d3 += b; else d4 += b;
+    });
+    document.getElementById('ageCurrent').textContent = fmt(cur);
+    document.getElementById('age1_30').textContent = fmt(d1);
+    document.getElementById('age31_60').textContent = fmt(d2);
+    document.getElementById('age61_90').textContent = fmt(d3);
+    document.getElementById('age90plus').textContent = fmt(d4);
+    fetch('/api/invoices/aging').then(r => r.json()).then(res => {
+        if (!res.success) return; const a = res.aging || {};
+        document.getElementById('ageCurrent').textContent = fmt(a.current || 0);
+        document.getElementById('age1_30').textContent = fmt(a['1_30'] || 0);
+        document.getElementById('age31_60').textContent = fmt(a['31_60'] || 0);
+        document.getElementById('age61_90').textContent = fmt(a['61_90'] || 0);
+        document.getElementById('age90plus').textContent = fmt(a['over_90'] || 0);
+    }).catch(() => {});
+}
+
+/* ── Reminders ── */
+function sendReminder(id) {
+    if (!confirm('Send payment reminder for this invoice?')) return;
+    fetch('/api/invoices/' + id + '/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reminder: true }) })
+    .then(r => r.json()).then(res => { if (res.success) showToast('Reminder sent!'); else showToast(res.message || 'Failed', 'error'); })
+    .catch(() => showToast('Network error', 'error'));
+}
+function sendAllReminders() {
+    if (!confirm('Send reminders to all overdue customers?')) return;
+    let c = 0; document.querySelectorAll('#overdueBody tr').forEach(r => { const b = r.querySelector('.btn-remind'); if (b) { c++; b.click(); } });
+    if (!c) showToast('No overdue invoices to remind', 'error');
+}
+
+/* ── Export CSV ── */
+function exportInvoicesCSV() {
+    let csv = 'Invoice #,Customer,Amount,Paid,Balance,Status,Due Date\n';
+    document.querySelectorAll('.inv-row').forEach(r => {
+        if (r.style.display === 'none') return;
+        const td = r.querySelectorAll('td');
+        csv += `"${td[1].textContent.trim()}","${td[2].textContent.trim()}",${td[3].textContent.trim().replace('₹','').replace(/,/g,'')},${td[4].textContent.trim().replace('₹','').replace(/,/g,'')},${td[5].textContent.trim().replace('₹','').replace(/,/g,'')},"${r.dataset.status}","${td[7].textContent.trim()}"\n`;
+    });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = 'invoices_' + todayStr() + '.csv'; a.click(); showToast('CSV exported!');
+}
+
+/* ── Product Autocomplete for Item Rows ── */
+let activeAcInput = null;
+let acIdx = -1;
+let acMatches = [];
+
+function escHtml(str) {
+    if (!str) return '';
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+}
+
+function onItemNameInput(input) {
+    const q = input.value.trim().toLowerCase();
+    const dropdown = input.closest('.item-name-wrap').querySelector('.prod-ac');
+    if (q.length < 1) { hideItemAc(dropdown); return; }
+
+    acMatches = products.filter(p =>
+        (p.name || '').toLowerCase().includes(q) ||
+        (p.display_name || '').toLowerCase().includes(q) ||
+        (p.product_code || '').toLowerCase().includes(q) ||
+        (p.barcode || '').toLowerCase().includes(q)
+    ).slice(0, 10);
+
+    activeAcInput = input;
+    acIdx = -1;
+
+    if (acMatches.length === 0) { hideItemAc(dropdown); return; }
+
+    dropdown.innerHTML = acMatches.map((p, i) =>
+        `<div class="prod-ac-item${i === acIdx ? ' active' : ''}" onmousedown="selectProduct(${i}, this)">
+            <span class="pac-name">${escHtml(p.name)}${p.display_name && p.display_name !== p.name ? ' <span style="color:#11998e;font-size:0.78rem;">(' + escHtml(p.display_name) + ')</span>' : ''}</span>
+            <span class="pac-price">\u20b9${Number(p.selling_price || 0).toFixed(2)}</span>
+        </div>`
+    ).join('');
+    dropdown.classList.add('show');
+}
+
+function onItemNameKey(e, input) {
+    const dropdown = input.closest('.item-name-wrap').querySelector('.prod-ac');
+    if (!dropdown.classList.contains('show')) return;
+
+    if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        acIdx = Math.min(acIdx + 1, acMatches.length - 1);
+        highlightAcItem(dropdown);
+    } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        acIdx = Math.max(acIdx - 1, -1);
+        highlightAcItem(dropdown);
+    } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (acIdx >= 0 && acMatches[acIdx]) {
+            applyProduct(acMatches[acIdx], input);
+        } else if (acMatches.length > 0) {
+            applyProduct(acMatches[0], input);
+        }
+        hideItemAc(dropdown);
+    } else if (e.key === 'Escape') {
+        hideItemAc(dropdown);
+    }
+}
+
+function highlightAcItem(dropdown) {
+    dropdown.querySelectorAll('.prod-ac-item').forEach((el, i) => {
+        el.classList.toggle('active', i === acIdx);
+    });
+    const active = dropdown.querySelector('.prod-ac-item.active');
+    if (active) active.scrollIntoView({ block: 'nearest' });
+}
+
+function selectProduct(idx, el) {
+    if (acMatches[idx] && activeAcInput) {
+        applyProduct(acMatches[idx], activeAcInput);
+    }
+    const dropdown = el.closest('.prod-ac');
+    hideItemAc(dropdown);
+}
+
+function applyProduct(product, input) {
+    const row = input.closest('.item-row');
+    input.value = product.name;
+    row.querySelector('.item-price').value = product.selling_price || 0;
+    calcItemRow(row.querySelector('.item-price'));
+    // Focus qty so user can adjust
+    row.querySelector('.item-qty').focus();
+    row.querySelector('.item-qty').select();
+}
+
+function hideItemAc(dropdown) {
+    if (dropdown) dropdown.classList.remove('show');
+    acIdx = -1;
+    acMatches = [];
+}
+
+// Close dropdown when clicking outside
+document.addEventListener('click', function(e) {
+    if (!e.target.closest('.item-name-wrap')) {
+        document.querySelectorAll('.prod-ac.show').forEach(d => d.classList.remove('show'));
+    }
+});
+
+/* ── Init ── */
+document.addEventListener('DOMContentLoaded', computeKPIs);
+</script>
+{% endblock %}

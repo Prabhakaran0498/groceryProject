@@ -1,0 +1,13 @@
+[
+  {
+    "id": 1,
+    "name": "Main SBI Account",
+    "bank_name": "State Bank of India",
+    "account_number": "38291047562",
+    "ifsc": "SBIN0001234",
+    "balance": 205000,
+    "account_type": "current",
+    "is_active": true,
+    "created_at": "2026-10-30 22:25:42"
+  }
+]

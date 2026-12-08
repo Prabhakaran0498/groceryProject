@@ -1,0 +1,992 @@
+{% extends "base.html" %}
+{% block title %}Credits &amp; Debts &mdash; QuickBill India{% endblock %}
+{% block header_title %}Credits{% endblock %}
+
+{% block extra_head %}
+<style>
+/* ── Shared Page Styles ── */
+.page-header { margin-bottom: 24px; }
+.page-header h1 { font-size: 1.5rem; font-weight: 700; color: #1a1a1a; font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif; }
+.page-header p { font-size: 0.88rem; color: #777; margin-top: 4px; }
+
+/* ── Tabs ── */
+.tabs { display: flex; gap: 0; border-bottom: 2px solid #e0e0e0; margin-bottom: 24px; overflow-x: auto; }
+.tab-btn {
+    padding: 12px 24px; border: none; background: none; font-size: 0.92rem;
+    font-weight: 600; color: #888; cursor: pointer; position: relative;
+    white-space: nowrap; transition: color 0.2s; border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+}
+.tab-btn:hover { color: #11998e; }
+.tab-btn.active { color: #11998e; background: #f0faf8; border-bottom-color: #11998e; }
+.tab-btn.active::after {
+    content: ''; position: absolute; bottom: -2px; left: 0; right: 0;
+    height: 2px; background: #11998e; border-radius: 2px 2px 0 0;
+}
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ── Cards & Forms ── */
+.card {
+    background: #fff; border-radius: 10px; padding: 24px;
+    border: 1px solid #eee; margin-bottom: 20px;
+}
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.form-group { display: flex; flex-direction: column; }
+.form-group label { font-size: 0.72rem; font-weight: 600; color: #999; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.3px; }
+.form-group input, .form-group select, .form-group textarea {
+    padding: 8px 12px; border: 1px solid #e0e0e0; border-radius: 6px;
+    font-size: 0.85rem; outline: none; transition: border-color 0.2s;
+    background: #fafafa; font-family: inherit;
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    border-color: #11998e; background: #fff;
+}
+.btn {
+    padding: 10px 24px; border: none; border-radius: 8px; font-size: 0.9rem;
+    font-weight: 600; cursor: pointer; transition: opacity 0.15s;
+    display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-primary {
+    background: #11998e; color: #fff;
+}
+.btn-primary:hover { opacity: 0.85; }
+.btn-sm { padding: 6px 14px; font-size: 0.8rem; border-radius: 6px; }
+.btn-delete { background: #ffebee; color: #dc3545; }
+.btn-delete:hover { background: #ffcdd2; }
+.btn-cancel { background: #f5f5f5; color: #666; }
+.btn-export { background: #e3f2fd; color: #1565c0; }
+.btn-export:hover { background: #bbdefb; }
+.btn-add-item { background: #e8f5e9; color: #2e7d32; }
+.btn-add-item:hover { background: #c8e6c9; }
+
+/* ── Tables ── */
+.table-wrapper { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+thead th {
+    background: #fafafa; padding: 12px 14px;
+    text-align: left; font-size: 0.72rem; font-weight: 600; color: #999; text-transform: uppercase;
+    letter-spacing: 0.3px; border-bottom: 1px solid #eee; white-space: nowrap;
+}
+tbody td { padding: 11px 14px; border-bottom: 1px solid #f5f5f5; color: #444; }
+tbody tr:hover { background: #fafafa; }
+
+/* ── Item Row Builder ── */
+.item-rows { margin: 16px 0; }
+.item-row {
+    display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 10px;
+    align-items: center; padding: 8px 0; border-bottom: 1px solid #f5f5f5;
+}
+.item-row input, .item-row select {
+    padding: 8px 12px; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 0.85rem;
+    outline: none;
+}
+.item-row input:focus, .item-row select:focus { border-color: #11998e; }
+.item-row-header {
+    display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 10px;
+    padding: 8px 0; font-weight: 600; font-size: 0.72rem; color: #999;
+    text-transform: uppercase; letter-spacing: 0.3px;
+}
+.remove-item { background: none; border: none; color: #dc3545; font-size: 1.1rem; cursor: pointer; padding: 4px 8px; }
+
+/* ── Running Total ── */
+.running-total {
+    display: flex; align-items: center; gap: 12px; padding: 14px 18px;
+    background: #fafafa; border: 1px solid #eee; border-radius: 10px;
+    margin: 16px 0;
+}
+.running-total .rt-label { font-weight: 600; color: #555; }
+.running-total .rt-value { font-size: 1.3rem; font-weight: 800; color: #11998e; }
+
+/* ── Status Badges ── */
+.status-badge {
+    display: inline-block; padding: 3px 10px; border-radius: 10px;
+    font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+}
+.status-pending { background: #fff3e0; color: #e65100; }
+.status-cleared { background: #e8f5e9; color: #2e7d32; }
+
+/* ── Expandable Detail ── */
+.detail-toggle { cursor: pointer; color: #11998e; font-weight: 600; text-decoration: underline; }
+.detail-panel {
+    display: none; padding: 16px; background: #fafafa; border-radius: 8px;
+    margin: 8px 0; border-left: 4px solid #11998e;
+}
+.detail-panel.open { display: block; }
+.detail-panel h4 { font-size: 0.88rem; color: #1a1a1a; margin-bottom: 10px; }
+.detail-panel table { font-size: 0.82rem; }
+.detail-panel table th { padding: 8px 10px; font-size: 0.72rem; }
+.detail-panel table td { padding: 8px 10px; }
+
+/* ── Search & Filters ── */
+.filter-bar {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;
+}
+.filter-bar input, .filter-bar select {
+    padding: 8px 12px; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 0.85rem;
+    outline: none; transition: border-color 0.2s;
+}
+.filter-bar input:focus, .filter-bar select:focus { border-color: #11998e; }
+.filter-bar input { min-width: 220px; }
+
+/* ── Toast ── */
+.toast-container { position: fixed; top: 80px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+.toast {
+    padding: 14px 22px; border-radius: 8px; font-size: 0.88rem; font-weight: 500;
+    color: #fff; animation: toastIn 0.35s ease;
+    min-width: 280px; display: flex; align-items: center; gap: 10px;
+}
+.toast.success { background: #11998e; }
+.toast.error { background: #dc3545; }
+@keyframes toastIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes toastOut { from { opacity: 1; } to { opacity: 0; transform: translateX(40px); } }
+
+/* ── Product Search Dropdown ── */
+.product-search-wrap { position: relative; }
+.product-dropdown {
+    position: absolute; top: 100%; left: 0; right: 0; background: #fff;
+    border: 1px solid #11998e; border-top: none; border-radius: 0 0 6px 6px;
+    max-height: 200px; overflow-y: auto; z-index: 100; display: none;
+}
+.product-dropdown.show { display: block; }
+.product-option {
+    padding: 10px 14px; cursor: pointer; font-size: 0.85rem; display: flex;
+    justify-content: space-between; border-bottom: 1px solid #f5f5f5;
+}
+.product-option:hover { background: #fafafa; }
+.product-option .prod-name { font-weight: 600; }
+.product-option .prod-price { color: #11998e; font-weight: 600; }
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .filter-bar { flex-direction: column; align-items: stretch; }
+    .filter-bar input { min-width: 100%; }
+    .item-row { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .item-row-header { display: none; }
+    .tab-btn { padding: 10px 12px; font-size: 0.78rem; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>📋 Credits &amp; Debts</h1>
+    <p>Manage customer credit purchases, payments, and outstanding balances</p>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Tabs -->
+<div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('newdebt')">🆕 New Debt Bill</button>
+    <button class="tab-btn" onclick="switchTab('addexist')">➕ Add to Existing</button>
+    <button class="tab-btn" onclick="switchTab('pending')">⏳ Pending Debts</button>
+    <button class="tab-btn" onclick="switchTab('payment')">💰 Record Payment</button>
+    <button class="tab-btn" onclick="switchTab('all')">📊 All Records</button>
+</div>
+
+<!-- ═══════ TAB 1: New Debt Bill ═══════ -->
+<div class="tab-panel active" id="tab-newdebt">
+    <div class="card">
+        <h3 style="margin-bottom: 18px; color: #1a1a1a;">Create New Credit Bill</h3>
+        <form id="newDebtForm" onsubmit="createDebt(event)">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="debtCustName">Customer Name *</label>
+                    <input type="text" id="debtCustName" name="customer_name" required placeholder="Customer full name">
+                </div>
+                <div class="form-group">
+                    <label for="debtCustPhone">Phone *</label>
+                    <input type="tel" id="debtCustPhone" name="customer_phone" required placeholder="10-digit number"
+                           pattern="[0-9]{10}" maxlength="10">
+                </div>
+            </div>
+
+            <!-- Items -->
+            <h4 style="margin: 20px 0 10px; color: #555;">Items</h4>
+            <div class="item-row-header">
+                <span>Product</span><span>Qty</span><span>Price</span><span>Total</span><span></span>
+            </div>
+            <div class="item-rows" id="debtItems">
+                <div class="item-row" data-idx="0">
+                    <div class="product-search-wrap">
+                        <input type="text" placeholder="Search product..." class="prod-search"
+                               oninput="searchProducts(this)" onfocus="searchProducts(this)">
+                        <div class="product-dropdown"></div>
+                    </div>
+                    <input type="number" class="item-qty" value="1" min="1" oninput="calcItemRow(this)">
+                    <input type="number" class="item-price" value="0" min="0" step="0.01" oninput="calcItemRow(this)">
+                    <span class="item-total" style="font-weight:700; color:#11998e;">₹0.00</span>
+                    <button type="button" class="remove-item" onclick="removeItemRow(this)">✕</button>
+                </div>
+            </div>
+            <button type="button" class="btn btn-sm btn-add-item" onclick="addItemRow('debtItems')">➕ Add Item</button>
+
+            <div class="running-total">
+                <span class="rt-label">Grand Total:</span>
+                <span class="rt-value" id="debtTotal">₹0.00</span>
+            </div>
+
+            <div class="form-grid" style="margin-top: 12px;">
+                <div class="form-group">
+                    <label for="debtUpfront">Partial Upfront Payment (₹)</label>
+                    <input type="number" id="debtUpfront" name="upfront" value="0" min="0" step="0.01" placeholder="0.00">
+                </div>
+            </div>
+
+            <div style="margin-top: 20px; display: flex; gap: 12px;">
+                <button type="submit" class="btn btn-primary">📋 Create Debt Bill</button>
+                <button type="button" class="btn" style="background:#f3e5f5;color:#7b1fa2;" onclick="saveAndPrintDebt(event)">🖨️ Save &amp; Print</button>
+                <button type="button" class="btn" style="background:#e3f2fd;color:#1565c0;" onclick="printDebtPreview()">🖨️ Print Preview</button>
+                <button type="reset" class="btn btn-cancel" onclick="resetDebtForm()">Clear</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ═══════ TAB 2: Add to Existing ═══════ -->
+<div class="tab-panel" id="tab-addexist">
+    <div class="card">
+        <h3 style="margin-bottom: 18px; color: #1a1a1a;">Add Items to Existing Debt</h3>
+        <form id="addExistForm" onsubmit="addToExisting(event)">
+            <div class="form-group" style="max-width: 500px; margin-bottom: 20px;">
+                <label for="existDebtSelect">Select Pending Debt *</label>
+                <select id="existDebtSelect" name="credit_id" required>
+                    <option value="">-- Choose a pending debt --</option>
+                    {% for c in credits %}
+                    {% if c.status == 'pending' %}
+                    <option value="{{ c.id }}">{{ c.customer_name }} ({{ c.phone }}) — Balance: ₹{{ '{:,.2f}'.format(c.total_amount - c.paid_amount) }}</option>
+                    {% endif %}
+                    {% endfor %}
+                </select>
+            </div>
+
+            <h4 style="margin: 16px 0 10px; color: #555;">New Items</h4>
+            <div class="item-row-header">
+                <span>Product</span><span>Qty</span><span>Price</span><span>Total</span><span></span>
+            </div>
+            <div class="item-rows" id="existItems">
+                <div class="item-row" data-idx="0">
+                    <div class="product-search-wrap">
+                        <input type="text" placeholder="Search product..." class="prod-search"
+                               oninput="searchProducts(this)" onfocus="searchProducts(this)">
+                        <div class="product-dropdown"></div>
+                    </div>
+                    <input type="number" class="item-qty" value="1" min="1" oninput="calcItemRow(this)">
+                    <input type="number" class="item-price" value="0" min="0" step="0.01" oninput="calcItemRow(this)">
+                    <span class="item-total" style="font-weight:700; color:#11998e;">₹0.00</span>
+                    <button type="button" class="remove-item" onclick="removeItemRow(this)">✕</button>
+                </div>
+            </div>
+            <button type="button" class="btn btn-sm btn-add-item" onclick="addItemRow('existItems')">➕ Add Item</button>
+
+            <div class="running-total">
+                <span class="rt-label">Additional Total:</span>
+                <span class="rt-value" id="existTotal">₹0.00</span>
+            </div>
+
+            <div style="margin-top: 20px;">
+                <button type="submit" class="btn btn-primary">➕ Add Items</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ═══════ TAB 3: Pending Debts ═══════ -->
+<div class="tab-panel" id="tab-pending">
+    <div class="card">
+        <div class="filter-bar">
+            <input type="text" id="pendingSearch" placeholder="🔍 Search by customer name or phone..." oninput="filterPending()">
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th>Customer</th>
+                        <th>Phone</th>
+                        <th>Total</th>
+                        <th>Paid</th>
+                        <th>Balance</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody id="pendingBody">
+                    {% for c in credits %}
+                    {% if c.status == 'pending' %}
+                    {% set balance = c.total_amount - c.paid_amount %}
+                    <tr class="pending-row" data-id="{{ c.id }}">
+                        <td><span class="detail-toggle" onclick="toggleDetail('{{ c.id }}')">▶</span></td>
+                        <td style="font-weight: 600;">{{ c.customer_name }}</td>
+                        <td>{{ c.phone }}</td>
+                        <td>₹{{ '{:,.2f}'.format(c.total_amount) }}</td>
+                        <td style="color: #2e7d32;">₹{{ '{:,.2f}'.format(c.paid_amount) }}</td>
+                        <td style="color: #c62828; font-weight: 700;">₹{{ '{:,.2f}'.format(balance) }}</td>
+                        <td style="display:flex;align-items:center;gap:6px;">{{ c.created_at }} <button class="btn btn-sm" style="background:#f3e5f5;color:#7b1fa2;" onclick="printDebtStatement({{ c.id }})">🖨️ Print</button></td>
+                    </tr>
+                    <tr class="detail-row" id="detail-{{ c.id }}" style="display: none;">
+                        <td colspan="7">
+                            <div class="detail-panel open">
+                                <h4>Items</h4>
+                                <table>
+                                    <thead><tr><th>Product</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead>
+                                    <tbody>
+                                        {% for item in c.items %}
+                                        <tr>
+                                            <td>{{ item.name }}</td>
+                                            <td>{{ item.qty }}</td>
+                                            <td>₹{{ '{:,.2f}'.format(item.price) }}</td>
+                                            <td>₹{{ '{:,.2f}'.format(item.qty * item.price) }}</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                                {% if c.payments %}
+                                <h4 style="margin-top: 14px;">Payment History</h4>
+                                <table>
+                                    <thead><tr><th>Date</th><th>Amount</th><th>Note</th></tr></thead>
+                                    <tbody>
+                                        {% for p in c.payments %}
+                                        <tr>
+                                            <td>{{ p.date }}</td>
+                                            <td style="color:#2e7d32; font-weight:600;">₹{{ '{:,.2f}'.format(p.amount) }}</td>
+                                            <td>{{ p.note or '—' }}</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════ TAB 4: Record Payment ═══════ -->
+<div class="tab-panel" id="tab-payment">
+    <div class="card">
+        <h3 style="margin-bottom: 18px; color: #1a1a1a;">Record Debt Payment</h3>
+        <form id="paymentForm" onsubmit="recordPayment(event)">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="payDebtSelect">Select Debt *</label>
+                    <select id="payDebtSelect" name="credit_id" required onchange="showDebtBalance()">
+                        <option value="">-- Choose a pending debt --</option>
+                        {% for c in credits %}
+                        {% if c.status == 'pending' %}
+                        {% set balance = c.total_amount - c.paid_amount %}
+                        <option value="{{ c.id }}" data-balance="{{ balance }}">
+                            {{ c.customer_name }} ({{ c.phone }}) — Balance: ₹{{ '{:,.2f}'.format(balance) }}
+                        </option>
+                        {% endif %}
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="payAmount">Payment Amount (₹) *</label>
+                    <input type="number" id="payAmount" name="amount" required min="0.01" step="0.01" placeholder="0.00">
+                </div>
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <label for="payNote">Note</label>
+                    <textarea id="payNote" name="note" rows="2" placeholder="Optional payment note"></textarea>
+                </div>
+            </div>
+            <div id="balanceInfo" style="display: none; margin: 12px 0; padding: 12px 18px; background: #fff3e0; border-radius: 8px; font-size: 0.88rem;">
+                Outstanding Balance: <strong id="balanceValue">₹0.00</strong>
+            </div>
+            <div style="margin-top: 20px;">
+                <button type="submit" class="btn btn-primary">💰 Record Payment</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ═══════ TAB 5: All Records ═══════ -->
+<div class="tab-panel" id="tab-all">
+    <div class="card">
+        <div class="filter-bar">
+            <select id="allStatusFilter" onchange="filterAll()">
+                <option value="">All Status</option>
+                <option value="pending">Pending</option>
+                <option value="cleared">Cleared</option>
+            </select>
+            <button class="btn btn-sm btn-export" onclick="exportCreditsCSV()">📥 Export CSV</button>
+            <button class="btn btn-sm btn-export no-print" onclick="window.print()">🖨️ Print</button>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Customer</th>
+                        <th>Phone</th>
+                        <th>Total</th>
+                        <th>Paid</th>
+                        <th>Balance</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="allBody">
+                    {% for c in credits %}
+                    {% set balance = c.total_amount - c.paid_amount %}
+                    <tr class="all-row" data-id="{{ c.id }}" data-status="{{ c.status }}">
+                        <td style="font-weight: 600;">{{ c.customer_name }}</td>
+                        <td>{{ c.phone }}</td>
+                        <td>₹{{ '{:,.2f}'.format(c.total_amount) }}</td>
+                        <td style="color: #2e7d32;">₹{{ '{:,.2f}'.format(c.paid_amount) }}</td>
+                        <td style="font-weight: 700;">₹{{ '{:,.2f}'.format(balance) }}</td>
+                        <td>
+                            {% if c.status == 'pending' %}
+                            <span class="status-badge status-pending">Pending</span>
+                            {% else %}
+                            <span class="status-badge status-cleared">Cleared</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ c.created_at }}</td>
+                        <td>
+                            <button class="btn btn-sm btn-delete" onclick="deleteCredit('{{ c.id }}')">🗑️</button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% if not credits %}
+                    <tr><td colspan="8" style="text-align:center;padding:40px;color:#aaa;">No credit records found</td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+/* ── Store & Products Data ── */
+const STORE = {{ store | tojson }};
+const creditsData = {{ credits | tojson }};
+const products = {{ products|tojson }};
+
+/* ── Toast ── */
+function showToast(message, type = 'success') {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = 'toast ' + type;
+    toast.innerHTML = (type === 'success' ? '✅' : '❌') + ' ' + message;
+    container.appendChild(toast);
+    setTimeout(() => { toast.style.animation = 'toastOut 0.3s ease forwards'; setTimeout(() => toast.remove(), 300); }, 3500);
+}
+
+/* ── Tab Switching ── */
+const tabNames = ['newdebt', 'addexist', 'pending', 'payment', 'all'];
+function switchTab(name) {
+    document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === tabNames.indexOf(name)));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+}
+
+/* ── Product Search ── */
+function searchProducts(input) {
+    const wrap = input.closest('.product-search-wrap');
+    const dropdown = wrap.querySelector('.product-dropdown');
+    const q = input.value.toLowerCase();
+    if (q.length < 1) { dropdown.classList.remove('show'); return; }
+
+    const matches = products.filter(p => p.name.toLowerCase().includes(q)).slice(0, 8);
+    if (matches.length === 0) { dropdown.classList.remove('show'); return; }
+
+    dropdown.innerHTML = '';
+    matches.forEach(p => {
+        const opt = document.createElement('div');
+        opt.className = 'product-option';
+        opt.innerHTML = '<span class="prod-name">' + p.name + '</span><span class="prod-price">₹' + (p.selling_price || 0).toFixed(2) + '</span>';
+        opt.onclick = () => {
+            input.value = p.name;
+            const row = input.closest('.item-row');
+            row.querySelector('.item-price').value = p.selling_price || 0;
+            row.dataset.productId = p.id;
+            dropdown.classList.remove('show');
+            calcItemRow(row.querySelector('.item-qty'));
+        };
+        dropdown.appendChild(opt);
+    });
+    dropdown.classList.add('show');
+}
+
+/* Close dropdowns on outside click */
+document.addEventListener('click', e => {
+    if (!e.target.closest('.product-search-wrap')) {
+        document.querySelectorAll('.product-dropdown').forEach(d => d.classList.remove('show'));
+    }
+});
+
+/* ── Item Row Calculations ── */
+function calcItemRow(el) {
+    const row = el.closest('.item-row');
+    const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+    const price = parseFloat(row.querySelector('.item-price').value) || 0;
+    row.querySelector('.item-total').textContent = '₹' + (qty * price).toFixed(2);
+    updateGrandTotal(row.closest('.item-rows').id);
+}
+
+function updateGrandTotal(containerId) {
+    let total = 0;
+    document.querySelectorAll('#' + containerId + ' .item-row').forEach(row => {
+        const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+        const price = parseFloat(row.querySelector('.item-price').value) || 0;
+        total += qty * price;
+    });
+    const targetId = containerId === 'debtItems' ? 'debtTotal' : 'existTotal';
+    document.getElementById(targetId).textContent = '₹' + total.toLocaleString('en-IN', { minimumFractionDigits: 2 });
+}
+
+function addItemRow(containerId) {
+    const container = document.getElementById(containerId);
+    const idx = container.children.length;
+    const row = document.createElement('div');
+    row.className = 'item-row';
+    row.dataset.idx = idx;
+    row.innerHTML = `
+        <div class="product-search-wrap">
+            <input type="text" placeholder="Search product..." class="prod-search"
+                   oninput="searchProducts(this)" onfocus="searchProducts(this)">
+            <div class="product-dropdown"></div>
+        </div>
+        <input type="number" class="item-qty" value="1" min="1" oninput="calcItemRow(this)">
+        <input type="number" class="item-price" value="0" min="0" step="0.01" oninput="calcItemRow(this)">
+        <span class="item-total" style="font-weight:700; color:#11998e;">₹0.00</span>
+        <button type="button" class="remove-item" onclick="removeItemRow(this)">✕</button>
+    `;
+    container.appendChild(row);
+}
+
+function removeItemRow(btn) {
+    const row = btn.closest('.item-row');
+    const container = row.closest('.item-rows');
+    if (container.children.length > 1) {
+        row.remove();
+        updateGrandTotal(container.id);
+    }
+}
+
+/* ── Create New Debt ── */
+function createDebt(e) {
+    e.preventDefault();
+    const items = [];
+    document.querySelectorAll('#debtItems .item-row').forEach(row => {
+        const name = row.querySelector('.prod-search').value.trim();
+        const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+        const price = parseFloat(row.querySelector('.item-price').value) || 0;
+        if (name && qty > 0) {
+            items.push({ name, qty, price, product_id: row.dataset.productId || null });
+        }
+    });
+    if (items.length === 0) { showToast('Add at least one item', 'error'); return; }
+
+    const totalAmount = items.reduce((s, i) => s + (i.qty * i.price), 0);
+    const data = {
+        customer_name: document.getElementById('debtCustName').value,
+        phone: document.getElementById('debtCustPhone').value,
+        items: items,
+        paid_amount: parseFloat(document.getElementById('debtUpfront').value) || 0,
+        total_amount: totalAmount
+    };
+
+    fetch('/api/credits/add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (res.id || res.success) {
+            showToast('Debt bill created!');
+            printDebtBill(res);
+            setTimeout(() => location.reload(), 1200);
+        } else {
+            showToast(res.message || 'Failed to create', 'error');
+        }
+    })
+    .catch(() => showToast('Network error', 'error'));
+}
+
+function resetDebtForm() {
+    const container = document.getElementById('debtItems');
+    while (container.children.length > 1) container.removeChild(container.lastChild);
+    document.getElementById('debtTotal').textContent = '₹0.00';
+}
+
+/* ── Save & Print Debt ── */
+async function saveAndPrintDebt(e) {
+    e.preventDefault();
+    // Trigger the same save as createDebt, but handled via form submit
+    createDebt(e);
+}
+
+/* ── Print Preview (without saving) ── */
+function printDebtPreview() {
+    const custName = document.getElementById('debtCustName').value.trim();
+    if (!custName) { showToast('Enter customer name first', 'error'); return; }
+
+    const items = [];
+    document.querySelectorAll('#debtItems .item-row').forEach(row => {
+        const name = row.querySelector('.prod-search').value.trim();
+        const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+        const price = parseFloat(row.querySelector('.item-price').value) || 0;
+        if (name && qty > 0) items.push({ name, qty, price });
+    });
+    if (items.length === 0) { showToast('Add at least one item', 'error'); return; }
+
+    const totalAmount = items.reduce((s, i) => s + (i.qty * i.price), 0);
+    const paidAmount = parseFloat(document.getElementById('debtUpfront').value) || 0;
+
+    printDebtBill({
+        customer_name: custName,
+        phone: document.getElementById('debtCustPhone').value.trim(),
+        items: items,
+        total_amount: totalAmount,
+        paid_amount: paidAmount,
+        balance: totalAmount - paidAmount,
+        created_at: new Date().toLocaleDateString('en-IN'),
+        id: 'DRAFT'
+    });
+}
+
+/* ── Add to Existing ── */
+function addToExisting(e) {
+    e.preventDefault();
+    const creditId = document.getElementById('existDebtSelect').value;
+    if (!creditId) { showToast('Select a pending debt', 'error'); return; }
+
+    const items = [];
+    document.querySelectorAll('#existItems .item-row').forEach(row => {
+        const name = row.querySelector('.prod-search').value.trim();
+        const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+        const price = parseFloat(row.querySelector('.item-price').value) || 0;
+        if (name && qty > 0) {
+            items.push({ name, qty, price, product_id: row.dataset.productId || null });
+        }
+    });
+    if (items.length === 0) { showToast('Add at least one item', 'error'); return; }
+
+    const amount = items.reduce((s, i) => s + (i.qty * i.price), 0);
+    fetch('/api/credits/' + creditId + '/add_items', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items, amount })
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (res.ok || res.success) {
+            showToast('Items added to debt!');
+            setTimeout(() => location.reload(), 800);
+        } else {
+            showToast(res.message || 'Failed', 'error');
+        }
+    })
+    .catch(() => showToast('Network error', 'error'));
+}
+
+/* ── Record Payment ── */
+function showDebtBalance() {
+    const sel = document.getElementById('payDebtSelect');
+    const opt = sel.options[sel.selectedIndex];
+    const info = document.getElementById('balanceInfo');
+    if (opt.dataset.balance) {
+        info.style.display = 'block';
+        document.getElementById('balanceValue').textContent = '₹' + parseFloat(opt.dataset.balance).toLocaleString('en-IN', { minimumFractionDigits: 2 });
+    } else {
+        info.style.display = 'none';
+    }
+}
+
+function recordPayment(e) {
+    e.preventDefault();
+    const creditId = document.getElementById('payDebtSelect').value;
+    if (!creditId) { showToast('Select a debt', 'error'); return; }
+
+    const data = {
+        amount: parseFloat(document.getElementById('payAmount').value),
+        note: document.getElementById('payNote').value
+    };
+
+    fetch('/api/credits/' + creditId + '/pay', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (res.ok || res.success) {
+            showToast('Payment recorded!');
+            setTimeout(() => location.reload(), 800);
+        } else {
+            showToast(res.message || 'Failed', 'error');
+        }
+    })
+    .catch(() => showToast('Network error', 'error'));
+}
+
+/* ── Pending Debts ── */
+function toggleDetail(id) {
+    const row = document.getElementById('detail-' + id);
+    const toggle = row.previousElementSibling.querySelector('.detail-toggle');
+    if (row.style.display === 'none') {
+        row.style.display = '';
+        toggle.textContent = '▼';
+    } else {
+        row.style.display = 'none';
+        toggle.textContent = '▶';
+    }
+}
+
+function filterPending() {
+    const q = document.getElementById('pendingSearch').value.toLowerCase();
+    document.querySelectorAll('.pending-row').forEach(row => {
+        row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+        document.getElementById('detail-' + row.dataset.id).style.display = 'none';
+    });
+}
+
+/* ── All Records ── */
+function filterAll() {
+    const status = document.getElementById('allStatusFilter').value;
+    document.querySelectorAll('.all-row').forEach(row => {
+        row.style.display = (!status || row.dataset.status === status) ? '' : 'none';
+    });
+}
+
+function deleteCredit(id) {
+    if (!confirm('Delete this credit record? This cannot be undone.')) return;
+    fetch('/api/credits/' + id, { method: 'DELETE' })
+    .then(r => r.json())
+    .then(res => {
+        if (res.ok || res.success) {
+            showToast('Credit record deleted');
+            const row = document.querySelector('.all-row[data-id="' + id + '"]');
+            if (row) row.remove();
+        } else {
+            showToast(res.message || 'Delete failed', 'error');
+        }
+    })
+    .catch(() => showToast('Network error', 'error'));
+}
+
+function exportCreditsCSV() {
+    const rows = document.querySelectorAll('.all-row');
+    let csv = 'Customer,Phone,Total,Paid,Balance,Status,Date\n';
+    rows.forEach(row => {
+        if (row.style.display === 'none') return;
+        const cells = row.querySelectorAll('td');
+        csv += '"' + cells[0].textContent.trim() + '","' + cells[1].textContent.trim() + '",'
+            + cells[2].textContent.trim().replace('₹','').replace(/,/g,'') + ','
+            + cells[3].textContent.trim().replace('₹','').replace(/,/g,'') + ','
+            + cells[4].textContent.trim().replace('₹','').replace(/,/g,'') + ','
+            + '"' + row.dataset.status + '","' + cells[6].textContent.trim() + '"\n';
+    });
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'credits_' + new Date().toISOString().slice(0,10) + '.csv';
+    a.click();
+    showToast('CSV exported!');
+}
+
+/* ── Print Debt Bill (on creation) ── */
+function printDebtBill(debt) {
+    const storeName = (STORE && STORE.name) ? STORE.name : 'QuickBill India';
+    const storeAddr = (STORE && STORE.address) ? STORE.address : '';
+    const storePhone = (STORE && STORE.phone) ? STORE.phone : '';
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('en-IN', { day:'2-digit', month:'2-digit', year:'numeric' });
+    const timeStr = now.toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' });
+    const items = debt.items || [];
+    const totalAmount = debt.total_amount || 0;
+    const paidAmount = debt.paid_amount || 0;
+    const balance = totalAmount - paidAmount;
+
+    let itemRows = items.map((item, i) =>
+        `<tr>
+            <td style="font-size:11px;">${i + 1}</td>
+            <td style="font-size:11px;">${item.name || ''}</td>
+            <td style="text-align:center;font-size:11px;">${item.qty || 0}</td>
+            <td style="text-align:right;font-size:11px;">${(item.price || 0).toFixed(2)}</td>
+            <td style="text-align:right;font-size:11px;font-weight:bold;">${((item.qty || 0) * (item.price || 0)).toFixed(2)}</td>
+        </tr>`
+    ).join('');
+
+    const html = `<!DOCTYPE html>
+<html><head><title>Credit Bill</title>
+<style>
+    @page { margin: 2mm; size: 80mm auto; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Courier New', monospace; width: 76mm; margin: 0 auto; padding: 3mm; font-size: 12px; }
+    .center { text-align: center; }
+    .bold { font-weight: bold; }
+    .store-name { font-size: 16px; font-weight: bold; margin-bottom: 2px; }
+    .divider { border-top: 1px dashed #000; margin: 4px 0; }
+    table { width: 100%; border-collapse: collapse; }
+    th { font-size: 10px; text-align: left; border-bottom: 1px solid #000; padding: 2px 1px; }
+    td { padding: 2px 1px; vertical-align: top; }
+    .total-row td { font-size: 13px; font-weight: bold; padding-top: 4px; }
+    .footer { font-size: 10px; text-align: center; margin-top: 6px; color: #555; }
+</style>
+</head><body>
+    <div class="center store-name">${storeName}</div>
+    ${storeAddr ? `<div class="center" style="font-size:10px;">${storeAddr}</div>` : ''}
+    ${storePhone ? `<div class="center" style="font-size:10px;">Ph: ${storePhone}</div>` : ''}
+    <div class="center bold" style="font-size:16px;letter-spacing:2px;margin:6px 0;color:#c62828;">CREDIT BILL</div>
+
+    <div class="divider"></div>
+    <div style="font-size:10px;">Customer: <strong>${debt.customer_name || ''}</strong></div>
+    <div style="font-size:10px;">Phone: ${debt.phone || ''}</div>
+    <div style="font-size:10px;">Date: ${dateStr} ${timeStr}</div>
+    <div class="divider"></div>
+
+    <table>
+        <thead><tr>
+            <th>#</th><th>Item</th><th style="text-align:center;">Qty</th>
+            <th style="text-align:right;">Price</th><th style="text-align:right;">Total</th>
+        </tr></thead>
+        <tbody>${itemRows}</tbody>
+    </table>
+
+    <div class="divider"></div>
+
+    <table>
+        <tr><td style="font-size:11px;">Total Amount</td><td style="text-align:right;font-size:11px;font-weight:bold;">₹${totalAmount.toFixed(2)}</td></tr>
+        <tr><td style="font-size:11px;color:#2e7d32;">Paid Amount</td><td style="text-align:right;font-size:11px;color:#2e7d32;">₹${paidAmount.toFixed(2)}</td></tr>
+    </table>
+
+    <div class="divider" style="border-top:2px solid #000;"></div>
+
+    <table>
+        <tr class="total-row">
+            <td style="color:#c62828;">BALANCE DUE</td>
+            <td style="text-align:right;font-size:16px;color:#c62828;">₹${balance.toFixed(2)}</td>
+        </tr>
+    </table>
+
+    <div class="divider"></div>
+    <div class="footer">
+        This is a credit bill. Payment is pending.<br>
+        ${storeName}
+    </div>
+</body></html>`;
+
+    const w = window.open('', '_blank', 'width=350,height=600');
+    if (w) {
+        w.document.write(html);
+        w.document.close();
+        setTimeout(() => w.print(), 400);
+    }
+}
+
+/* ── Print Debt Statement (from Pending Debts) ── */
+function printDebtStatement(id) {
+    const debt = creditsData.find(c => c.id === id);
+    if (!debt) { showToast('Debt record not found', 'error'); return; }
+
+    const storeName = (STORE && STORE.name) ? STORE.name : 'QuickBill India';
+    const storeAddr = (STORE && STORE.address) ? STORE.address : '';
+    const storePhone = (STORE && STORE.phone) ? STORE.phone : '';
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('en-IN', { day:'2-digit', month:'2-digit', year:'numeric' });
+    const items = debt.items || [];
+    const payments = debt.payments || [];
+    const totalAmount = debt.total_amount || 0;
+    const paidAmount = debt.paid_amount || 0;
+    const balance = totalAmount - paidAmount;
+
+    let itemRows = items.map((item, i) =>
+        `<tr>
+            <td>${i + 1}</td>
+            <td>${item.name || ''}</td>
+            <td style="text-align:center;">${item.qty || 0}</td>
+            <td style="text-align:right;">${(item.price || 0).toFixed(2)}</td>
+            <td style="text-align:right;font-weight:bold;">${((item.qty || 0) * (item.price || 0)).toFixed(2)}</td>
+        </tr>`
+    ).join('');
+
+    let paymentRows = payments.map((p, i) =>
+        `<tr>
+            <td>${i + 1}</td>
+            <td>${p.date || ''}</td>
+            <td style="text-align:right;color:#2e7d32;font-weight:600;">₹${(p.amount || 0).toFixed(2)}</td>
+            <td>${p.note || '—'}</td>
+        </tr>`
+    ).join('');
+
+    const html = `<!DOCTYPE html>
+<html><head><title>Debt Statement - ${debt.customer_name}</title>
+<style>
+    @page { margin: 10mm; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 700px; margin: 0 auto; padding: 20px; font-size: 13px; color: #333; }
+    .center { text-align: center; }
+    .store-name { font-size: 20px; font-weight: bold; margin-bottom: 4px; }
+    .title { font-size: 16px; font-weight: bold; letter-spacing: 2px; margin: 10px 0; color: #7b1fa2; }
+    .divider { border-top: 1px solid #ccc; margin: 10px 0; }
+    .info-row { display: flex; justify-content: space-between; font-size: 12px; margin: 3px 0; }
+    table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 12px; }
+    th { background: #f5f5f5; padding: 6px 8px; text-align: left; font-size: 11px; font-weight: 600; color: #666; text-transform: uppercase; border-bottom: 1px solid #ddd; }
+    td { padding: 5px 8px; border-bottom: 1px solid #f0f0f0; }
+    .section-title { font-size: 13px; font-weight: 700; margin: 14px 0 6px; color: #333; }
+    .summary { background: #fafafa; border: 1px solid #eee; border-radius: 6px; padding: 12px; margin: 10px 0; }
+    .summary-row { display: flex; justify-content: space-between; padding: 3px 0; font-size: 12px; }
+    .balance-row { font-size: 16px; font-weight: bold; color: #c62828; border-top: 2px solid #333; padding-top: 6px; margin-top: 4px; }
+    .footer { font-size: 10px; text-align: center; margin-top: 16px; color: #999; }
+</style>
+</head><body>
+    <div class="center store-name">${storeName}</div>
+    ${storeAddr ? `<div class="center" style="font-size:11px;color:#666;">${storeAddr}</div>` : ''}
+    ${storePhone ? `<div class="center" style="font-size:11px;color:#666;">Ph: ${storePhone}</div>` : ''}
+    <div class="center title">CREDIT STATEMENT</div>
+
+    <div class="divider"></div>
+    <div class="info-row"><span><strong>Customer:</strong> ${debt.customer_name || ''}</span><span><strong>Date:</strong> ${dateStr}</span></div>
+    <div class="info-row"><span><strong>Phone:</strong> ${debt.phone || ''}</span><span><strong>Credit Date:</strong> ${debt.created_at || ''}</span></div>
+    <div class="info-row"><span><strong>Status:</strong> ${(debt.status || 'pending').toUpperCase()}</span></div>
+    <div class="divider"></div>
+
+    <div class="section-title">Items</div>
+    <table>
+        <thead><tr><th>#</th><th>Item</th><th style="text-align:center;">Qty</th><th style="text-align:right;">Price</th><th style="text-align:right;">Total</th></tr></thead>
+        <tbody>${itemRows}</tbody>
+    </table>
+
+    ${payments.length > 0 ? `
+    <div class="section-title">Payment History</div>
+    <table>
+        <thead><tr><th>#</th><th>Date</th><th style="text-align:right;">Amount</th><th>Note</th></tr></thead>
+        <tbody>${paymentRows}</tbody>
+    </table>
+    ` : ''}
+
+    <div class="summary">
+        <div class="summary-row"><span>Total Amount</span><span style="font-weight:600;">₹${totalAmount.toFixed(2)}</span></div>
+        <div class="summary-row"><span>Total Paid</span><span style="font-weight:600;color:#2e7d32;">₹${paidAmount.toFixed(2)}</span></div>
+        <div class="summary-row balance-row"><span>Balance Due</span><span>₹${balance.toFixed(2)}</span></div>
+    </div>
+
+    <div class="footer">
+        Generated on ${dateStr} | ${storeName}<br>
+        This is a computer-generated statement.
+    </div>
+</body></html>`;
+
+    const w = window.open('', '_blank', 'width=750,height=700');
+    if (w) {
+        w.document.write(html);
+        w.document.close();
+        setTimeout(() => w.print(), 400);
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,586 @@
+{% extends "base.html" %}
+{% block title %}Customers &mdash; QuickBill India{% endblock %}
+{% block header_title %}Customers{% endblock %}
+
+{% block extra_head %}
+<style>
+/* ── Shared Page Styles ── */
+.page-header { margin-bottom: 24px; }
+.page-header h1 { font-size: 1.5rem; font-weight: 700; color: #1a1a1a; }
+.page-header p { font-size: 0.88rem; color: #999; margin-top: 4px; }
+
+/* ── Tabs ── */
+.tabs { display: flex; gap: 0; border-bottom: 2px solid #e0e0e0; margin-bottom: 24px; overflow-x: auto; }
+.tab-btn {
+    padding: 12px 24px; border: none; background: none; font-size: 0.92rem;
+    font-weight: 600; color: #999; cursor: pointer; position: relative;
+    white-space: nowrap; transition: color 0.2s;
+    border-bottom: 2px solid transparent; margin-bottom: -2px;
+}
+.tab-btn:hover { color: #11998e; background: #f0faf8; }
+.tab-btn.active { color: #11998e; border-bottom-color: #11998e; background: #f0faf8; }
+.tab-btn.active::after { display: none; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ── Cards & Forms ── */
+.card {
+    background: #fff; border-radius: 10px; padding: 24px;
+    border: 1px solid #eee; margin-bottom: 20px;
+}
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.form-group { display: flex; flex-direction: column; }
+.form-group label { font-size: 0.72rem; font-weight: 600; color: #999; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.3px; }
+.form-group input, .form-group select, .form-group textarea {
+    padding: 8px 12px; border: 1px solid #e0e0e0; border-radius: 6px;
+    font-size: 0.85rem; outline: none; transition: border-color 0.2s;
+    background: #fff; font-family: inherit;
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    border-color: #11998e;
+}
+.btn {
+    padding: 10px 24px; border: none; border-radius: 6px; font-size: 0.9rem;
+    font-weight: 600; cursor: pointer; transition: opacity 0.15s;
+    display: inline-flex; align-items: center; gap: 6px;
+}
+.btn:hover { opacity: 0.85; }
+.btn-primary { background: #11998e; color: #fff; }
+.btn-sm { padding: 6px 14px; font-size: 0.8rem; border-radius: 6px; }
+.btn-edit { background: #e8f5e9; color: #2e7d32; }
+.btn-edit:hover { background: #c8e6c9; opacity: 1; }
+.btn-delete { background: #ffebee; color: #c62828; }
+.btn-delete:hover { background: #ffcdd2; opacity: 1; }
+.btn-save { background: #11998e; color: #fff; }
+.btn-cancel { background: #f5f5f5; color: #666; }
+
+/* ── Tables ── */
+.table-wrapper { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+thead th {
+    background: #fafafa; padding: 12px 14px;
+    text-align: left; font-size: 0.72rem; font-weight: 600; color: #999;
+    text-transform: uppercase; letter-spacing: 0.3px;
+    border-bottom: 1px solid #eee; white-space: nowrap;
+}
+tbody td { padding: 11px 14px; border-bottom: 1px solid #f5f5f5; color: #1a1a1a; }
+tbody tr:nth-child(even) { background: #fafafa; }
+tbody tr:hover { background: #f0faf8; }
+
+/* ── Search ── */
+.search-bar {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;
+}
+.search-bar input {
+    padding: 8px 12px; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 0.85rem;
+    outline: none; min-width: 280px; transition: border-color 0.2s;
+}
+.search-bar input:focus { border-color: #11998e; }
+
+/* ── Tier Badges ── */
+.tier-badge {
+    display: inline-block; padding: 3px 10px; border-radius: 10px; font-size: 0.75rem;
+    font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+}
+.tier-gold { background: #fef3c7; color: #92400e; }
+.tier-silver { background: #e5e7eb; color: #374151; }
+.tier-bronze { background: #fde8cd; color: #4e342e; }
+.tier-regular { background: #f5f5f5; color: #999; }
+
+/* ── Toast ── */
+.toast-container { position: fixed; top: 80px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+.toast {
+    padding: 14px 22px; border-radius: 8px; font-size: 0.88rem; font-weight: 500;
+    color: #fff; animation: toastIn 0.35s ease;
+    min-width: 280px; display: flex; align-items: center; gap: 10px;
+}
+.toast.success { background: #11998e; }
+.toast.error { background: #dc3545; }
+@keyframes toastIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes toastOut { from { opacity: 1; } to { opacity: 0; transform: translateX(40px); } }
+
+/* ── Inline Edit Row ── */
+.edit-row input, .edit-row select {
+    padding: 6px 10px; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 0.85rem;
+    width: 100%; outline: none;
+}
+.edit-row input:focus, .edit-row select:focus { border-color: #11998e; }
+
+/* ── KPI Cards ── */
+.kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 20px; }
+.kpi-card {
+    background: #fff; border-radius: 10px; padding: 18px; text-align: center;
+    border: 1px solid #eee;
+}
+.kpi-card .kpi-value { font-size: 1.5rem; font-weight: 700; color: #11998e; }
+.kpi-card .kpi-label { font-size: 0.72rem; color: #999; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.3px; font-weight: 600; }
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .search-bar input { min-width: 100%; }
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+    .tabs { gap: 0; }
+    .tab-btn { padding: 10px 14px; font-size: 0.82rem; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>👥 Customers</h1>
+    <p>Manage your customer records, loyalty tiers, and purchase history</p>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Tabs -->
+<div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('add')">➕ Add Customer</button>
+    <button class="tab-btn" onclick="switchTab('list')">📋 Customer List</button>
+    <button class="tab-btn" onclick="switchTab('history')">🕑 Purchase History</button>
+</div>
+
+<!-- ═══════ TAB 1: Add Customer ═══════ -->
+<div class="tab-panel active" id="tab-add">
+    <div class="card">
+        <h3 style="margin-bottom: 18px; color: #1a1a1a;">New Customer</h3>
+        <form id="addCustomerForm" onsubmit="addCustomer(event)">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="custName">Full Name *</label>
+                    <input type="text" id="custName" name="name" required placeholder="Enter customer name">
+                </div>
+                <div class="form-group">
+                    <label for="custPhone">Phone *</label>
+                    <input type="tel" id="custPhone" name="phone" required placeholder="10-digit mobile number"
+                           pattern="[0-9]{10}" maxlength="10">
+                </div>
+                <div class="form-group">
+                    <label for="custEmail">Email</label>
+                    <input type="email" id="custEmail" name="email" placeholder="email@example.com">
+                </div>
+                <div class="form-group">
+                    <label for="custGSTIN">GSTIN</label>
+                    <input type="text" id="custGSTIN" name="gstin" placeholder="15-character GST number"
+                           maxlength="15" style="text-transform: uppercase;">
+                </div>
+                <div class="form-group">
+                    <label for="custState">State</label>
+                    <select id="custState" name="state">
+                        <option value="">-- Select State --</option>
+                        {% for code, name in states.items() %}
+                        <option value="{{ code }}">{{ name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <label for="custAddress">Address</label>
+                    <textarea id="custAddress" name="address" rows="2" placeholder="Full address"></textarea>
+                </div>
+            </div>
+            <div style="margin-top: 20px; display: flex; gap: 12px;">
+                <button type="submit" class="btn btn-primary">➕ Add Customer</button>
+                <button type="reset" class="btn btn-cancel">Clear</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ═══════ TAB 2: Customer List ═══════ -->
+<div class="tab-panel" id="tab-list">
+    <div class="card">
+        <div class="search-bar">
+            <input type="text" id="custSearch" placeholder="🔍 Search by name, phone, email or GSTIN..."
+                   oninput="filterCustomers()">
+            <span style="font-size: 0.82rem; color: #999;" id="custCount">
+                {{ customers|length }} customer{{ 's' if customers|length != 1 else '' }}
+            </span>
+        </div>
+        <div class="table-wrapper">
+            <table id="custTable">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Phone</th>
+                        <th>Email</th>
+                        <th>GSTIN</th>
+                        <th>Tier</th>
+                        <th>Loyalty Pts</th>
+                        <th>Total Spent</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="custTableBody">
+                    {% for c in customers %}
+                    <tr data-id="{{ c.id }}" id="row-{{ c.id }}">
+                        <td class="c-name">{{ c.name }}</td>
+                        <td class="c-phone">{{ c.phone }}</td>
+                        <td class="c-email">{{ c.email or '—' }}</td>
+                        <td class="c-gstin" style="font-family: monospace; font-size: 0.82rem;">{{ c.gstin or '—' }}</td>
+                        <td>
+                            {% set spent = c.total_spent|default(0) %}
+                            {% if spent >= 50000 %}
+                                <span class="tier-badge tier-gold">Gold</span>
+                            {% elif spent >= 20000 %}
+                                <span class="tier-badge tier-silver">Silver</span>
+                            {% elif spent >= 5000 %}
+                                <span class="tier-badge tier-bronze">Bronze</span>
+                            {% else %}
+                                <span class="tier-badge tier-regular">Regular</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ c.loyalty_points|default(0) }}</td>
+                        <td style="font-weight: 600;">₹{{ '{:,.2f}'.format(c.total_spent|default(0)) }}</td>
+                        <td>
+                            <div style="display: flex; gap: 6px;">
+                                <button class="btn btn-sm btn-edit" onclick="startEdit('{{ c.id }}')">✏️ Edit</button>
+                                <button class="btn btn-sm btn-delete" onclick="deleteCustomer('{{ c.id }}', '{{ c.name }}')">🗑️</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% if not customers %}
+                    <tr><td colspan="8" style="text-align: center; padding: 40px; color: #aaa;">No customers found. Add your first customer above!</td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════ TAB 3: Purchase History ═══════ -->
+<div class="tab-panel" id="tab-history">
+    <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+            <h3 style="color: #1a1a1a;">Customer Purchase History</h3>
+            <button class="btn btn-sm no-print" style="background:#f3e5f5;color:#7b1fa2;" onclick="printCustomerStatement()">🖨️ Print Statement</button>
+        </div>
+        <div class="form-group" style="max-width: 400px; margin-bottom: 20px;">
+            <label for="historyCustomer">Select Customer</label>
+            <select id="historyCustomer" onchange="loadHistory()">
+                <option value="">-- Choose a customer --</option>
+                {% for c in customers %}
+                <option value="{{ c.id }}">{{ c.name }} ({{ c.phone }})</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div id="historyContent" style="display: none;">
+            <div class="kpi-row">
+                <div class="kpi-card">
+                    <div class="kpi-value" id="histTotalBills">0</div>
+                    <div class="kpi-label">Total Bills</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-value" id="histTotalSpent">₹0</div>
+                    <div class="kpi-label">Total Spent</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-value" id="histLoyalty">0</div>
+                    <div class="kpi-label">Loyalty Points</div>
+                </div>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Bill No.</th>
+                            <th>Date</th>
+                            <th>Amount</th>
+                            <th>Items</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTableBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="historyEmpty" style="text-align: center; padding: 40px; color: #aaa;">
+            Select a customer to view their purchase history
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+/* ── Toast ── */
+function showToast(message, type = 'success') {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = 'toast ' + type;
+    toast.innerHTML = (type === 'success' ? '✅' : '❌') + ' ' + message;
+    container.appendChild(toast);
+    setTimeout(() => { toast.style.animation = 'toastOut 0.3s ease forwards'; setTimeout(() => toast.remove(), 300); }, 3500);
+}
+
+/* ── Tab Switching ── */
+function switchTab(name) {
+    document.querySelectorAll('.tab-btn').forEach((b, i) => {
+        b.classList.toggle('active', b === document.querySelectorAll('.tab-btn')[['add','list','history'].indexOf(name)]);
+    });
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+}
+
+/* ── Add Customer ── */
+function addCustomer(e) {
+    e.preventDefault();
+    const form = document.getElementById('addCustomerForm');
+    const data = Object.fromEntries(new FormData(form));
+    if (data.state !== undefined) { data.state_code = data.state; delete data.state; }
+    fetch('/api/customers/add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (res.id || res.name || res.success) {
+            showToast('Customer added successfully!');
+            form.reset();
+            setTimeout(() => location.reload(), 800);
+        } else {
+            showToast(res.message || 'Failed to add customer', 'error');
+        }
+    })
+    .catch(() => showToast('Network error. Please try again.', 'error'));
+}
+
+/* ── Filter Customers ── */
+function filterCustomers() {
+    const q = document.getElementById('custSearch').value.toLowerCase();
+    const rows = document.querySelectorAll('#custTableBody tr[data-id]');
+    let count = 0;
+    rows.forEach(row => {
+        const text = row.textContent.toLowerCase();
+        const show = text.includes(q);
+        row.style.display = show ? '' : 'none';
+        if (show) count++;
+    });
+    document.getElementById('custCount').textContent = count + ' customer' + (count !== 1 ? 's' : '');
+}
+
+/* ── Inline Edit ── */
+function startEdit(id) {
+    const row = document.getElementById('row-' + id);
+    const name = row.querySelector('.c-name').textContent.trim();
+    const phone = row.querySelector('.c-phone').textContent.trim();
+    const email = row.querySelector('.c-email').textContent.trim();
+    const gstin = row.querySelector('.c-gstin').textContent.trim();
+
+    row.classList.add('edit-row');
+    row.querySelector('.c-name').innerHTML = '<input type="text" value="' + name + '" class="edit-name">';
+    row.querySelector('.c-phone').innerHTML = '<input type="tel" value="' + phone + '" class="edit-phone" maxlength="10">';
+    row.querySelector('.c-email').innerHTML = '<input type="email" value="' + (email === '—' ? '' : email) + '" class="edit-email">';
+    row.querySelector('.c-gstin').innerHTML = '<input type="text" value="' + (gstin === '—' ? '' : gstin) + '" class="edit-gstin" maxlength="15">';
+
+    const actionsCell = row.querySelector('td:last-child');
+    actionsCell.innerHTML = '<div style="display:flex;gap:6px;"><button class="btn btn-sm btn-save" onclick="saveEdit(\'' + id + '\')">💾 Save</button><button class="btn btn-sm btn-cancel" onclick="location.reload()">✖</button></div>';
+}
+
+function saveEdit(id) {
+    const row = document.getElementById('row-' + id);
+    const data = {
+        name: row.querySelector('.edit-name').value,
+        phone: row.querySelector('.edit-phone').value,
+        email: row.querySelector('.edit-email').value,
+        gstin: row.querySelector('.edit-gstin').value
+    };
+    fetch('/api/customers/' + id, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (res.ok || res.success) {
+            showToast('Customer updated!');
+            setTimeout(() => location.reload(), 800);
+        } else {
+            showToast(res.message || 'Update failed', 'error');
+        }
+    })
+    .catch(() => showToast('Network error', 'error'));
+}
+
+/* ── Delete Customer ── */
+function deleteCustomer(id, name) {
+    if (!confirm('Delete customer "' + name + '"? This cannot be undone.')) return;
+    fetch('/api/customers/' + id, { method: 'DELETE' })
+    .then(r => r.json())
+    .then(res => {
+        if (res.ok || res.success) {
+            showToast('Customer deleted');
+            document.getElementById('row-' + id).remove();
+        } else {
+            showToast(res.message || 'Delete failed', 'error');
+        }
+    })
+    .catch(() => showToast('Network error', 'error'));
+}
+
+/* ── Store Data ── */
+const STORE = {{ store | tojson }};
+const customersData = {{ customers | tojson }};
+
+/* ── Purchase History ── */
+const allBills = {{ bills|tojson }};
+
+function loadHistory() {
+    const custId = document.getElementById('historyCustomer').value;
+    const content = document.getElementById('historyContent');
+    const empty = document.getElementById('historyEmpty');
+
+    if (!custId) { content.style.display = 'none'; empty.style.display = 'block'; return; }
+    content.style.display = 'block'; empty.style.display = 'none';
+
+    const cust = ({{ customers|tojson }}).find(c => String(c.id) === String(custId));
+    const custName = cust ? cust.name : '';
+    const custBills = allBills.filter(b => b.customer_name === custName);
+    const totalSpent = custBills.reduce((s, b) => s + (b.total_amount || 0), 0);
+
+    document.getElementById('histTotalBills').textContent = custBills.length;
+    document.getElementById('histTotalSpent').textContent = '₹' + totalSpent.toLocaleString('en-IN', { minimumFractionDigits: 2 });
+
+    /* Find customer loyalty points */
+    document.getElementById('histLoyalty').textContent = cust ? (cust.loyalty_points || 0) : 0;
+
+    const tbody = document.getElementById('historyTableBody');
+    tbody.innerHTML = '';
+    if (custBills.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:30px;color:#aaa;">No bills found for this customer</td></tr>';
+        return;
+    }
+    custBills.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    custBills.forEach(bill => {
+        const itemCount = bill.items ? bill.items.length : 0;
+        tbody.innerHTML += '<tr>'
+            + '<td style="font-weight:600;">' + (bill.bill_number || bill.id) + '</td>'
+            + '<td>' + new Date(bill.created_at).toLocaleDateString('en-IN') + '</td>'
+            + '<td style="font-weight:600;">₹' + (bill.total_amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 }) + '</td>'
+            + '<td>' + itemCount + ' item' + (itemCount !== 1 ? 's' : '') + '</td>'
+            + '</tr>';
+    });
+}
+
+/* ── Print Customer Statement ── */
+function printCustomerStatement() {
+    const custId = document.getElementById('historyCustomer').value;
+    if (!custId) { showToast('Please select a customer first', 'error'); return; }
+
+    const cust = customersData.find(c => String(c.id) === String(custId));
+    if (!cust) { showToast('Customer not found', 'error'); return; }
+
+    const storeName = (STORE && STORE.name) ? STORE.name : 'QuickBill India';
+    const storeAddr = (STORE && STORE.address) ? STORE.address : '';
+    const storePhone = (STORE && STORE.phone) ? STORE.phone : '';
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('en-IN', { day:'2-digit', month:'2-digit', year:'numeric' });
+
+    const custBills = allBills.filter(b => b.customer_name === cust.name);
+    custBills.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    const totalSpent = custBills.reduce((s, b) => s + (b.total_amount || 0), 0);
+    const loyaltyPoints = cust.loyalty_points || 0;
+
+    let tier = 'Regular';
+    const spent = cust.total_spent || 0;
+    if (spent >= 50000) tier = 'Gold';
+    else if (spent >= 20000) tier = 'Silver';
+    else if (spent >= 5000) tier = 'Bronze';
+
+    let billRows = custBills.map((bill, i) => {
+        const itemCount = bill.items ? bill.items.length : 0;
+        return `<tr>
+            <td>${i + 1}</td>
+            <td style="font-weight:600;">${bill.bill_number || bill.id}</td>
+            <td>${new Date(bill.created_at).toLocaleDateString('en-IN')}</td>
+            <td style="text-align:right;font-weight:600;">₹${(bill.total_amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
+            <td style="text-align:center;">${itemCount} item${itemCount !== 1 ? 's' : ''}</td>
+        </tr>`;
+    }).join('');
+
+    if (custBills.length === 0) {
+        billRows = '<tr><td colspan="5" style="text-align:center;padding:20px;color:#aaa;">No purchase history found</td></tr>';
+    }
+
+    const html = `<!DOCTYPE html>
+<html><head><title>Customer Statement - ${cust.name}</title>
+<style>
+    @page { margin: 10mm; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 700px; margin: 0 auto; padding: 20px; font-size: 13px; color: #333; }
+    .center { text-align: center; }
+    .store-name { font-size: 20px; font-weight: bold; margin-bottom: 4px; }
+    .title { font-size: 16px; font-weight: bold; letter-spacing: 2px; margin: 10px 0; color: #7b1fa2; }
+    .divider { border-top: 1px solid #ccc; margin: 10px 0; }
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 12px; margin: 8px 0; }
+    .info-grid .label { color: #888; font-weight: 600; text-transform: uppercase; font-size: 10px; }
+    table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 12px; }
+    th { background: #f5f5f5; padding: 6px 8px; text-align: left; font-size: 11px; font-weight: 600; color: #666; text-transform: uppercase; border-bottom: 1px solid #ddd; }
+    td { padding: 5px 8px; border-bottom: 1px solid #f0f0f0; }
+    .kpi-row { display: flex; gap: 16px; margin: 12px 0; }
+    .kpi-card { flex: 1; background: #fafafa; border: 1px solid #eee; border-radius: 8px; padding: 12px; text-align: center; }
+    .kpi-value { font-size: 18px; font-weight: 700; color: #11998e; }
+    .kpi-label { font-size: 10px; color: #999; margin-top: 2px; text-transform: uppercase; font-weight: 600; }
+    .footer { font-size: 10px; text-align: center; margin-top: 16px; color: #999; }
+</style>
+</head><body>
+    <div class="center store-name">${storeName}</div>
+    ${storeAddr ? `<div class="center" style="font-size:11px;color:#666;">${storeAddr}</div>` : ''}
+    ${storePhone ? `<div class="center" style="font-size:11px;color:#666;">Ph: ${storePhone}</div>` : ''}
+    <div class="center title">CUSTOMER STATEMENT</div>
+
+    <div class="divider"></div>
+
+    <div class="info-grid">
+        <div><span class="label">Customer Name</span><br><strong>${cust.name || ''}</strong></div>
+        <div><span class="label">Phone</span><br><strong>${cust.phone || ''}</strong></div>
+        <div><span class="label">Email</span><br>${cust.email || '—'}</div>
+        <div><span class="label">GSTIN</span><br>${cust.gstin || '—'}</div>
+        <div><span class="label">Tier</span><br><strong>${tier}</strong></div>
+        <div><span class="label">Address</span><br>${cust.address || '—'}</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="kpi-row">
+        <div class="kpi-card">
+            <div class="kpi-value">${custBills.length}</div>
+            <div class="kpi-label">Total Bills</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-value">₹${totalSpent.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</div>
+            <div class="kpi-label">Total Spent</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-value">${loyaltyPoints}</div>
+            <div class="kpi-label">Loyalty Points</div>
+        </div>
+    </div>
+
+    <h4 style="font-size:13px;margin:14px 0 6px;color:#333;">Purchase History</h4>
+    <table>
+        <thead><tr><th>#</th><th>Bill No.</th><th>Date</th><th style="text-align:right;">Amount</th><th style="text-align:center;">Items</th></tr></thead>
+        <tbody>${billRows}</tbody>
+    </table>
+
+    <div class="footer">
+        Generated on ${dateStr} | ${storeName}<br>
+        This is a computer-generated statement.
+    </div>
+</body></html>`;
+
+    const w = window.open('', '_blank', 'width=750,height=700');
+    if (w) {
+        w.document.write(html);
+        w.document.close();
+        setTimeout(() => w.print(), 400);
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuickBill India - Smart Billing & Inventory for Retail Stores</title>
+    <meta name="description" content="Complete billing, inventory, and store management software for kirana stores, grocery shops, and departmental stores in India.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', -apple-system, sans-serif; color: #1a1a2e; line-height: 1.6; }
+        
+        /* Hero */
+        .hero {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 80px 20px 100px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .hero::after {
+            content: '';
+            position: absolute;
+            bottom: -50px;
+            left: 0;
+            right: 0;
+            height: 100px;
+            background: white;
+            border-radius: 50% 50% 0 0;
+        }
+        .hero h1 {
+            font-size: 3.5rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            letter-spacing: -1px;
+        }
+        .hero .subtitle {
+            font-size: 1.3rem;
+            opacity: 0.9;
+            max-width: 600px;
+            margin: 0 auto 2rem;
+            font-weight: 300;
+        }
+        .hero .badge {
+            display: inline-block;
+            background: rgba(255,255,255,0.2);
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            margin-bottom: 2rem;
+        }
+        .cta-buttons { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+        .btn {
+            display: inline-block;
+            padding: 14px 32px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+            border: none;
+        }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,0.15); }
+        .btn-primary { background: white; color: #667eea; }
+        .btn-secondary { background: rgba(255,255,255,0.15); color: white; border: 2px solid rgba(255,255,255,0.4); }
+        
+        /* Container */
+        .container { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+        
+        /* Section */
+        .section { padding: 80px 20px; }
+        .section-title { text-align: center; font-size: 2.2rem; font-weight: 700; margin-bottom: 1rem; }
+        .section-subtitle { text-align: center; color: #666; font-size: 1.1rem; max-width: 600px; margin: 0 auto 3rem; }
+        
+        /* Features Grid */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        .feature-card {
+            background: #f8f9ff;
+            border-radius: 16px;
+            padding: 28px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .feature-card:hover { transform: translateY(-4px); box-shadow: 0 12px 30px rgba(102,126,234,0.12); }
+        .feature-icon { font-size: 2.5rem; margin-bottom: 12px; }
+        .feature-card h3 { font-size: 1.2rem; margin-bottom: 8px; color: #1a1a2e; }
+        .feature-card p { color: #555; font-size: 0.95rem; }
+        
+        /* Pricing */
+        .pricing-section { background: #f8f9ff; }
+        .pricing-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 24px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        .price-card {
+            background: white;
+            border-radius: 16px;
+            padding: 32px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+            position: relative;
+            transition: transform 0.2s;
+        }
+        .price-card:hover { transform: translateY(-4px); }
+        .price-card.popular {
+            border: 3px solid #667eea;
+            transform: scale(1.05);
+        }
+        .price-card.popular:hover { transform: scale(1.07); }
+        .popular-badge {
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 4px 16px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        .price-card h3 { font-size: 1.3rem; color: #333; margin-bottom: 8px; }
+        .price-amount { font-size: 2.8rem; font-weight: 800; color: #667eea; margin: 16px 0 8px; }
+        .price-period { color: #999; font-size: 0.9rem; }
+        .price-features { text-align: left; margin: 24px 0; }
+        .price-features li {
+            list-style: none;
+            padding: 6px 0;
+            font-size: 0.95rem;
+            color: #555;
+        }
+        .price-features li::before { content: '✓ '; color: #38ef7d; font-weight: bold; }
+        
+        /* How it works */
+        .steps {
+            display: flex;
+            gap: 32px;
+            max-width: 900px;
+            margin: 0 auto;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .step {
+            flex: 1;
+            min-width: 220px;
+            text-align: center;
+            padding: 24px;
+        }
+        .step-number {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            font-size: 1.3rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+        }
+        .step h3 { margin-bottom: 8px; }
+        .step p { color: #666; font-size: 0.95rem; }
+        
+        /* Testimonials */
+        .testimonials { display: flex; gap: 24px; flex-wrap: wrap; justify-content: center; max-width: 1000px; margin: 0 auto; }
+        .testimonial {
+            background: white;
+            border-radius: 16px;
+            padding: 28px;
+            flex: 1;
+            min-width: 280px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+        }
+        .testimonial .stars { color: #f2c94c; font-size: 1.2rem; margin-bottom: 12px; }
+        .testimonial p { color: #555; font-style: italic; margin-bottom: 16px; }
+        .testimonial .author { font-weight: 600; color: #333; }
+        .testimonial .location { font-size: 0.85rem; color: #999; }
+        
+        /* CTA */
+        .cta-section {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-align: center;
+            padding: 80px 20px;
+        }
+        .cta-section h2 { font-size: 2.5rem; margin-bottom: 1rem; }
+        .cta-section p { font-size: 1.2rem; opacity: 0.9; margin-bottom: 2rem; }
+        
+        /* Footer */
+        footer {
+            background: #1a1a2e;
+            color: #aaa;
+            padding: 40px 20px;
+            text-align: center;
+        }
+        footer a { color: #667eea; text-decoration: none; }
+        .footer-links { display: flex; gap: 24px; justify-content: center; margin-bottom: 16px; flex-wrap: wrap; }
+        
+        /* WhatsApp float */
+        .whatsapp-float {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: #25D366;
+            color: white;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            text-decoration: none;
+            box-shadow: 0 4px 15px rgba(37,211,102,0.3);
+            transition: transform 0.2s;
+            z-index: 100;
+        }
+        .whatsapp-float:hover { transform: scale(1.1); }
+        
+        @media (max-width: 768px) {
+            .hero h1 { font-size: 2.2rem; }
+            .section-title { font-size: 1.8rem; }
+            .price-card.popular { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Hero -->
+    <section class="hero">
+        <div class="badge">Trusted by 100+ stores across Tamil Nadu</div>
+        <h1>QuickBill India</h1>
+        <p class="subtitle">Complete billing, inventory & store management software for kirana stores, grocery shops & departmental stores</p>
+        <div class="cta-buttons">
+            <a href="#pricing" class="btn btn-primary">Get Started - 30 Days Free</a>
+            <a href="https://wa.me/91XXXXXXXXXX?text=Hi%20I%20want%20a%20demo%20of%20QuickBill%20India" class="btn btn-secondary">Request Demo</a>
+        </div>
+    </section>
+    
+    <!-- Features -->
+    <section class="section">
+        <div class="container">
+            <h2 class="section-title">Everything Your Store Needs</h2>
+            <p class="section-subtitle">From billing to inventory to reports — manage your entire store from one place</p>
+            
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">🧾</div>
+                    <h3>Smart Billing</h3>
+                    <p>Barcode scanner support, item-wise discount & GST, wholesale/retail pricing, credit billing, hold & resume bills</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">📦</div>
+                    <h3>Inventory Management</h3>
+                    <p>Stock tracking, low-stock alerts, wastage tracking, barcode label printing, Excel import/export</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">📊</div>
+                    <h3>Reports & Analytics</h3>
+                    <p>Daily sales, profit reports, GST reports, cash book, hourly sales chart, top-selling products</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">👥</div>
+                    <h3>Customer Management</h3>
+                    <p>Loyalty points, credit tracking, purchase history, customer-wise reports</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🏭</div>
+                    <h3>Supplier & Purchases</h3>
+                    <p>Purchase orders, supplier payments, balance tracking, auto stock update</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🏷️</div>
+                    <h3>Barcode Labels</h3>
+                    <p>Generate & print barcode stickers for products. Works with thermal printers & A4 sheets</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">💰</div>
+                    <h3>Cash Counter</h3>
+                    <p>Opening/closing balance, shift management, cash tracking per employee</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🔒</div>
+                    <h3>Secure & Offline</h3>
+                    <p>Works without internet. Data stored locally on your computer. Backup & restore anytime</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🇮🇳</div>
+                    <h3>Made for India</h3>
+                    <p>Tamil language support, GST-compliant, INR currency, designed for Indian retail stores</p>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- How it works -->
+    <section class="section" style="background: #f8f9ff;">
+        <div class="container">
+            <h2 class="section-title">Start in 3 Minutes</h2>
+            <p class="section-subtitle">No technical knowledge needed. We set it up for you.</p>
+            
+            <div class="steps">
+                <div class="step">
+                    <div class="step-number">1</div>
+                    <h3>Download & Install</h3>
+                    <p>Simple one-click setup. Works on Windows & Mac. No internet needed after install.</p>
+                </div>
+                <div class="step">
+                    <div class="step-number">2</div>
+                    <h3>Add Your Products</h3>
+                    <p>Import from Excel or add manually. Set prices, stock, barcodes — all in one place.</p>
+                </div>
+                <div class="step">
+                    <div class="step-number">3</div>
+                    <h3>Start Billing</h3>
+                    <p>Scan barcodes or search products. Print bills instantly. Track everything automatically.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Pricing -->
+    <section class="section" id="pricing">
+        <div class="container">
+            <h2 class="section-title">Simple Pricing</h2>
+            <p class="section-subtitle">Start free. Upgrade when you're ready.</p>
+            
+            <div class="pricing-grid">
+                <div class="price-card">
+                    <h3>Starter</h3>
+                    <div class="price-amount">₹499</div>
+                    <div class="price-period">per month</div>
+                    <ul class="price-features">
+                        <li>Single counter billing</li>
+                        <li>Inventory management</li>
+                        <li>Customer tracking</li>
+                        <li>Basic reports</li>
+                        <li>Barcode scanning</li>
+                        <li>Email support</li>
+                    </ul>
+                    <a href="https://wa.me/91XXXXXXXXXX?text=Hi%20I%20want%20the%20Starter%20plan" class="btn btn-primary" style="width:100%; display:block; text-align:center;">Get Started</a>
+                </div>
+                
+                <div class="price-card popular">
+                    <div class="popular-badge">Most Popular</div>
+                    <h3>Professional</h3>
+                    <div class="price-amount">₹999</div>
+                    <div class="price-period">per month</div>
+                    <ul class="price-features">
+                        <li>Everything in Starter</li>
+                        <li>Multi-user (Admin + Cashier)</li>
+                        <li>Advanced reports & analytics</li>
+                        <li>Supplier management</li>
+                        <li>Cash counter & shifts</li>
+                        <li>Barcode label printing</li>
+                        <li>Priority WhatsApp support</li>
+                    </ul>
+                    <a href="https://wa.me/91XXXXXXXXXX?text=Hi%20I%20want%20the%20Professional%20plan" class="btn btn-primary" style="width:100%; display:block; text-align:center;">Get Started</a>
+                </div>
+                
+                <div class="price-card">
+                    <h3>Lifetime</h3>
+                    <div class="price-amount">₹14,999</div>
+                    <div class="price-period">one-time payment</div>
+                    <ul class="price-features">
+                        <li>Everything in Professional</li>
+                        <li>No monthly fees ever</li>
+                        <li>Free updates for 2 years</li>
+                        <li>On-site setup & training</li>
+                        <li>1 year free support</li>
+                        <li>Hardware bundle available</li>
+                    </ul>
+                    <a href="https://wa.me/91XXXXXXXXXX?text=Hi%20I%20want%20the%20Lifetime%20plan" class="btn btn-primary" style="width:100%; display:block; text-align:center;">Get Started</a>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Testimonials -->
+    <section class="section">
+        <div class="container">
+            <h2 class="section-title">Trusted by Store Owners</h2>
+            <p class="section-subtitle">Hear from shops already using QuickBill India</p>
+            
+            <div class="testimonials">
+                <div class="testimonial">
+                    <div class="stars">★★★★★</div>
+                    <p>"Very easy to use. My staff learned it in one day. Best billing software for the price."</p>
+                    <div class="author">Rajesh Kumar</div>
+                    <div class="location">Kumar Provision Store, Chennai</div>
+                </div>
+                <div class="testimonial">
+                    <div class="stars">★★★★★</div>
+                    <p>"The barcode scanning and credit tracking save me so much time. Highly recommended!"</p>
+                    <div class="author">Priya Sundaram</div>
+                    <div class="location">Sri Lakshmi Departmental, Coimbatore</div>
+                </div>
+                <div class="testimonial">
+                    <div class="stars">★★★★★</div>
+                    <p>"Works without internet which is perfect for my shop. Support team is very responsive."</p>
+                    <div class="author">Mohammed Irfan</div>
+                    <div class="location">Al-Madina Grocery, Madurai</div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- CTA -->
+    <section class="cta-section">
+        <h2>Ready to Upgrade Your Store?</h2>
+        <p>Start your 30-day free trial. No payment required.</p>
+        <div class="cta-buttons">
+            <a href="https://wa.me/91XXXXXXXXXX?text=Hi%20I%20want%20to%20try%20QuickBill%20India" class="btn btn-primary">Start Free Trial</a>
+            <a href="tel:+91XXXXXXXXXX" class="btn btn-secondary">Call Us</a>
+        </div>
+    </section>
+    
+    <!-- Footer -->
+    <footer>
+        <div class="footer-links">
+            <a href="#pricing">Pricing</a>
+            <a href="https://wa.me/91XXXXXXXXXX">WhatsApp</a>
+            <a href="mailto:support@quickbillindia.in">Email</a>
+        </div>
+        <p>QuickBill India v3.0 | Made with ❤️ in India</p>
+        <p style="margin-top: 8px; font-size: 0.8rem;">© 2026 QuickBill India. All rights reserved.</p>
+    </footer>
+    
+    <!-- WhatsApp Float Button -->
+    <a href="https://wa.me/91XXXXXXXXXX?text=Hi%20I%20want%20to%20know%20about%20QuickBill%20India" class="whatsapp-float" target="_blank" title="Chat on WhatsApp">💬</a>
+</body>
+</html>

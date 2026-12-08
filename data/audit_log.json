@@ -1,0 +1,121 @@
+[
+  {
+    "id": 1,
+    "action": "quotation_created",
+    "details": "Quotation QT-00001 created for Test Customer",
+    "user": "system",
+    "timestamp": "2026-10-30 22:00:54"
+  },
+  {
+    "id": 2,
+    "action": "invoice_created",
+    "details": "Invoice INV-00001 created for Test Customer, amount: 135",
+    "user": "system",
+    "timestamp": "2026-10-30 22:01:00"
+  },
+  {
+    "id": 3,
+    "action": "payment_recorded",
+    "details": "Payment PMT-00001 of 50 via Cash for INV-00001",
+    "user": "system",
+    "timestamp": "2026-10-30 22:01:09"
+  },
+  {
+    "id": 4,
+    "action": "quotation_created",
+    "details": "Quotation QT-00002 created for Ravi Kumar",
+    "user": "system",
+    "timestamp": "2026-10-30 22:12:28"
+  },
+  {
+    "id": 5,
+    "action": "quotation_status",
+    "details": "Quotation ID 2 status changed to accepted",
+    "user": "system",
+    "timestamp": "2026-10-30 22:12:29"
+  },
+  {
+    "id": 6,
+    "action": "invoice_created",
+    "details": "Invoice INV-00002 created for Ravi Kumar, amount: 1000",
+    "user": "system",
+    "timestamp": "2026-10-30 22:12:29"
+  },
+  {
+    "id": 7,
+    "action": "quotation_converted",
+    "details": "Quotation QT-00002 converted to Invoice INV-00002",
+    "user": "system",
+    "timestamp": "2026-10-30 22:12:29"
+  },
+  {
+    "id": 8,
+    "action": "payment_recorded",
+    "details": "Payment PMT-00002 of 500 via UPI for INV-00002",
+    "user": "system",
+    "timestamp": "2026-10-30 22:12:29"
+  },
+  {
+    "id": 9,
+    "action": "chart_of_accounts_initialized",
+    "details": "Default chart of accounts created with 17 accounts",
+    "user": "system",
+    "timestamp": "2026-10-30 22:22:17"
+  },
+  {
+    "id": 10,
+    "action": "account_added",
+    "details": "Account 5600 - Delivery Charges (expense) added",
+    "user": "system",
+    "timestamp": "2026-10-30 22:23:50"
+  },
+  {
+    "id": 11,
+    "action": "journal_entry_created",
+    "details": "JE-00001: Opening balance entry (Debit: 350000, Credit: 350000)",
+    "user": "system",
+    "timestamp": "2026-10-30 22:23:59"
+  },
+  {
+    "id": 12,
+    "action": "bank_account_added",
+    "details": "Bank account 'Main SBI Account' at State Bank of India (****7562) added",
+    "user": "system",
+    "timestamp": "2026-10-30 22:25:42"
+  },
+  {
+    "id": 13,
+    "action": "bank_transaction_added",
+    "details": "Bank txn: deposit of 5000 on account 1 - Customer payment received",
+    "user": "system",
+    "timestamp": "2026-10-30 22:25:42"
+  },
+  {
+    "id": 14,
+    "action": "recurring_invoice_created",
+    "details": "Recurring invoice for Monthly Customer, monthly, next: 2026-10-30",
+    "user": "system",
+    "timestamp": "2026-10-30 22:25:42"
+  },
+  {
+    "id": 15,
+    "action": "invoice_created",
+    "details": "Invoice INV-00003 created for Monthly Customer, amount: 1500",
+    "user": "system",
+    "timestamp": "2026-10-30 22:25:42"
+  },
+  {
+    "id": 16,
+    "action": "recurring_invoices_processed",
+    "details": "Generated 1 invoice(s) from recurring templates",
+    "user": "system",
+    "timestamp": "2026-10-30 22:25:42"
+  },
+  {
+    "id": 17,
+    "action": "journal_entry_created",
+    "details": "JE-00002: Sale - BILL-00002 to Test Customer (Debit: 900, Credit: 900)",
+    "user": "system",
+    "timestamp": "2026-10-30 22:28:58"
+  }
+]

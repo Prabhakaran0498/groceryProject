@@ -1,0 +1,1670 @@
+{% extends "base.html" %}
+{% block title %}Billing — QuickBill India{% endblock %}
+{% block header_title %}Billing Counter{% endblock %}
+
+{% block extra_head %}
+<style>
+    .billing-wrap { max-width: 1200px; margin: 0 auto; }
+
+    /* ── Settings Row ── */
+    .settings-row {
+        display: flex; gap: 14px; margin-bottom: 16px; flex-wrap: wrap;
+        background: #fff; padding: 14px 18px; border-radius: 10px;
+        border: 1px solid #eee;
+    }
+    .settings-row .field { display: flex; flex-direction: column; gap: 3px; }
+    .settings-row .field label {
+        font-size: 0.7rem; font-weight: 600; color: #999;
+        text-transform: uppercase; letter-spacing: 0.3px;
+    }
+    .settings-row select,
+    .settings-row input[type="number"] {
+        padding: 7px 12px; border: 1px solid #e0e0e0; border-radius: 6px;
+        font-size: 0.85rem; background: #fff; outline: none;
+        transition: border-color 0.15s;
+    }
+    .settings-row select:focus,
+    .settings-row input[type="number"]:focus { border-color: #11998e; }
+    .wholesale-check {
+        display: flex; align-items: center; gap: 6px; padding-top: 18px;
+        font-size: 0.85rem; font-weight: 500; color: #555; cursor: pointer;
+        user-select: none;
+    }
+    .wholesale-check input { width: 16px; height: 16px; accent-color: #11998e; cursor: pointer; }
+
+    /* ── Search ── */
+    .search-section { position: relative; margin-bottom: 16px; }
+    .search-row { display: flex; gap: 14px; }
+    .search-row > div { flex: 1; }
+    .search-row .lbl {
+        font-size: 0.72rem; font-weight: 600; color: #999; margin-bottom: 5px;
+        display: flex; align-items: center; gap: 5px; text-transform: uppercase; letter-spacing: 0.3px;
+    }
+    #searchInput, #barcodeInput {
+        width: 100%; padding: 10px 14px; font-size: 0.92rem;
+        border: 1px solid #e0e0e0; border-radius: 8px;
+        outline: none; transition: border-color 0.15s; background: #fff;
+    }
+    #searchInput:focus { border-color: #11998e; box-shadow: 0 0 0 2px rgba(13,125,108,0.08); }
+    #barcodeInput:focus { border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,0.08); }
+
+    /* ── Autocomplete ── */
+    .ac-list {
+        position: absolute; top: 100%; left: 0; right: 0; z-index: 200;
+        background: #fff; border: 1px solid #e0e0e0; border-radius: 8px;
+        max-height: 300px; overflow-y: auto; display: none;
+        box-shadow: 0 8px 30px rgba(0,0,0,0.1);
+    }
+    .ac-list.show { display: block; }
+    .ac-item {
+        padding: 9px 14px; cursor: pointer; display: flex;
+        justify-content: space-between; align-items: center;
+        border-bottom: 1px solid #f5f5f5; transition: background 0.1s;
+    }
+    .ac-item:last-child { border-bottom: none; }
+    .ac-item:hover, .ac-item.active { background: #f0faf8; }
+    .ac-item .ac-name { font-weight: 600; font-size: 0.88rem; color: #1a1a1a; }
+    .ac-item .ac-tamil { font-size: 0.78rem; color: #11998e; margin-top: 1px; }
+    .ac-item .ac-meta { font-size: 0.72rem; color: #bbb; margin-top: 2px; }
+    .ac-item .ac-price { font-weight: 700; color: #1a1a1a; font-size: 0.92rem; white-space: nowrap; }
+    .ac-item .ac-stock { font-size: 0.72rem; color: #999; }
+    .ac-item .ac-stock.low { color: #dc3545; font-weight: 600; }
+
+    .shortcut-hint {
+        font-size: 0.7rem; color: #bbb; margin-top: 6px; padding: 4px 0;
+        display: flex; align-items: center; gap: 5px;
+    }
+    .kbd {
+        background: #f5f5f5; padding: 1px 6px; border-radius: 3px;
+        font-family: monospace; font-size: 0.68rem; border: 1px solid #e0e0e0;
+    }
+
+    /* ── Bill Table ── */
+    .bill-table-wrap {
+        background: #fff; border-radius: 10px; overflow: hidden;
+        border: 1px solid #eee; margin-bottom: 16px;
+    }
+    .bill-table { width: 100%; border-collapse: collapse; }
+    .bill-table thead { background: #fafafa; }
+    .bill-table th {
+        padding: 10px 14px; font-size: 0.7rem; font-weight: 600;
+        color: #999; text-align: left; text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+    .bill-table td {
+        padding: 8px 14px; border-top: 1px solid #f5f5f5;
+        font-size: 0.88rem; vertical-align: middle;
+    }
+    .bill-table tbody tr:hover { background: #fafafa; }
+    .bill-table .product-name { font-weight: 600; color: #1a1a1a; }
+    .bill-table .product-tamil { font-size: 0.75rem; color: #11998e; }
+    .bill-table .qty-input {
+        width: 68px; padding: 5px 8px; border: 1px solid #e0e0e0;
+        border-radius: 6px; text-align: center; font-size: 0.88rem;
+        font-weight: 600; outline: none;
+    }
+    .bill-table .qty-input:focus { border-color: #11998e; }
+    .bill-table .rate-col, .bill-table .total-col { font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .bill-table .total-col { font-weight: 700; color: #1a1a1a; }
+    .del-btn {
+        background: none; border: 1px solid #e0e0e0; color: #999;
+        padding: 4px 10px; border-radius: 5px; cursor: pointer;
+        font-size: 0.8rem; transition: all 0.15s;
+    }
+    .del-btn:hover { border-color: #dc3545; color: #dc3545; }
+
+    .empty-bill {
+        text-align: center; padding: 48px 20px; background: #fff;
+        border-radius: 10px; color: #ccc; border: 1px dashed #e0e0e0;
+        margin-bottom: 16px;
+    }
+    .empty-bill h3 { font-size: 1.1rem; margin-bottom: 4px; color: #bbb; font-weight: 600; }
+    .empty-bill p { font-size: 0.85rem; }
+
+    /* ── Summary ── */
+    .summary-bar {
+        display: flex; justify-content: space-between; align-items: center;
+        background: #fff; padding: 16px 20px; border-radius: 10px;
+        border: 1px solid #eee; margin-bottom: 16px;
+        flex-wrap: wrap; gap: 12px;
+    }
+    .summary-details { display: flex; flex-wrap: wrap; gap: 18px; }
+    .summary-item { text-align: center; }
+    .summary-item .s-label { font-size: 0.68rem; color: #bbb; text-transform: uppercase; letter-spacing: 0.3px; font-weight: 600; }
+    .summary-item .s-value { font-size: 1rem; font-weight: 700; color: #1a1a1a; font-variant-numeric: tabular-nums; }
+    .summary-item .s-value.discount { color: #dc3545; }
+    .grand-total {
+        font-size: 1.8rem; font-weight: 800; color: #11998e;
+        letter-spacing: -0.5px;
+    }
+    .grand-total small { font-size: 0.72rem; font-weight: 600; color: #bbb; display: block; }
+
+    /* ── Action Buttons ── */
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+    .btn {
+        padding: 10px 22px; border: none; border-radius: 8px;
+        font-size: 0.85rem; font-weight: 600; cursor: pointer;
+        transition: opacity 0.15s;
+        display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn:active { opacity: 0.7; }
+    .btn-save { background: linear-gradient(135deg, #11998e, #38ef7d); color: #fff; }
+    .btn-print { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; }
+    .btn-clear { background: #dc3545; color: #fff; }
+    .btn-hold { background: linear-gradient(135deg, #f7971e, #ffd200); color: #333; }
+    .btn-whatsapp { background: #25D366; color: #fff; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* ── Receipt Preview ── */
+    .receipt-preview {
+        max-width: 320px; margin: 0 auto 20px; background: #fff;
+        border: 1px solid #e0e0e0; border-radius: 6px; padding: 16px 12px;
+        font-family: 'Courier New', monospace; font-size: 12px;
+    }
+    .receipt-preview .r-store { text-align: center; font-weight: bold; font-size: 14px; margin-bottom: 4px; }
+    .receipt-preview .r-title { text-align: center; font-size: 15px; font-weight: bold; letter-spacing: 2px; margin-bottom: 6px; }
+    .receipt-preview .r-info { font-size: 11px; display: flex; justify-content: space-between; margin-bottom: 6px; }
+    .receipt-preview hr { border: none; border-top: 1px dashed #999; margin: 6px 0; }
+    .receipt-preview table { width: 100%; border-collapse: collapse; }
+    .receipt-preview th, .receipt-preview td { padding: 2px 4px; font-size: 11px; }
+    .receipt-preview th { text-align: left; border-bottom: 1px solid #999; }
+    .receipt-preview .r-right { text-align: right; }
+    .receipt-preview .r-net { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
+    .receipt-preview .r-net .r-label { font-size: 13px; font-weight: bold; }
+    .receipt-preview .r-net .r-amount { font-size: 20px; font-weight: bold; }
+    .receipt-preview .r-footer { font-size: 10px; margin-top: 6px; color: #666; }
+
+    /* ── Toast ── */
+    .toast-container {
+        position: fixed; bottom: 20px; right: 20px; z-index: 9999;
+        display: flex; flex-direction: column; gap: 6px; pointer-events: none;
+    }
+    .toast {
+        padding: 10px 18px; border-radius: 8px; font-size: 0.82rem;
+        font-weight: 500; color: #fff; opacity: 0; transform: translateY(8px);
+        transition: all 0.25s ease; pointer-events: auto;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.12);
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.success { background: linear-gradient(135deg, #11998e, #38ef7d); }
+    .toast.error { background: linear-gradient(135deg, #eb3349, #f45c43); }
+    .toast.info { background: linear-gradient(135deg, #667eea, #764ba2); }
+
+    /* ── Tabs ── */
+    .billing-tabs {
+        display: flex; gap: 0; margin-bottom: 16px; background: #fff;
+        border-radius: 10px; overflow: hidden; border: 1px solid #eee;
+    }
+    .billing-tabs button {
+        flex: 1; padding: 12px 10px; border: none; background: transparent;
+        font-size: 0.82rem; font-weight: 500; color: #888; cursor: pointer;
+        border-bottom: 2px solid transparent; transition: all 0.15s;
+        display: flex; align-items: center; justify-content: center; gap: 5px;
+    }
+    .billing-tabs button:hover { background: #fafafa; color: #555; }
+    .billing-tabs button.active { color: #11998e; border-bottom-color: #11998e; background: #f0faf8; font-weight: 600; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* ── Held Bills ── */
+    .held-card { background: #fff; border-radius: 8px; padding: 14px; margin-bottom: 10px; border: 1px solid #eee; border-left: 3px solid #d97706; }
+    .held-card .held-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .held-card .held-header h4 { margin: 0; color: #1a1a1a; font-size: 0.92rem; }
+    .held-card .held-meta { font-size: 0.78rem; color: #999; }
+    .held-card .held-items { font-size: 0.82rem; color: #666; margin: 6px 0; }
+    .held-card .held-actions { display: flex; gap: 8px; }
+    .held-card .btn-sm { padding: 5px 12px; font-size: 0.78rem; border-radius: 6px; font-weight: 600; }
+    .held-warning { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; padding: 5px 10px; border-radius: 6px; font-size: 0.75rem; margin-bottom: 8px; }
+
+    /* ── Forms (Returns, Cancel, Search) ── */
+    .form-section { background: #fff; border-radius: 10px; padding: 20px; border: 1px solid #eee; margin-bottom: 14px; }
+    .form-section h3 { margin: 0 0 14px 0; color: #1a1a1a; font-size: 1rem; font-weight: 600; }
+    .form-row { display: flex; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; align-items: end; }
+    .form-row .field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 200px; }
+    .form-row .field label { font-size: 0.72rem; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: 0.3px; }
+    .form-row .field select, .form-row .field input, .form-row .field textarea {
+        padding: 8px 12px; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 0.85rem; outline: none;
+    }
+    .form-row .field select:focus, .form-row .field input:focus { border-color: #11998e; }
+    .result-card { background: #fafafa; border-radius: 8px; padding: 12px; margin-bottom: 8px; border: 1px solid #eee; }
+    .result-card .bill-no { font-weight: 700; color: #11998e; }
+    .result-card .bill-meta { font-size: 0.78rem; color: #999; margin-top: 3px; }
+    .result-card table { width: 100%; margin-top: 8px; font-size: 0.82rem; }
+    .result-card th { text-align: left; padding: 4px 8px; border-bottom: 1px solid #eee; font-size: 0.72rem; color: #999; }
+    .result-card td { padding: 4px 8px; }
+
+    @media (max-width: 768px) {
+        .settings-row { flex-direction: column; gap: 10px; }
+        .search-row { flex-direction: column; }
+        .summary-bar { flex-direction: column; text-align: center; }
+        .grand-total { font-size: 1.4rem; }
+        .billing-tabs button { font-size: 0.72rem; padding: 10px 6px; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="billing-wrap">
+
+    <!-- ── Tab Navigation ── -->
+    <div class="billing-tabs">
+        <button class="active" onclick="switchTab('newBill', this)">🧾 New Bill</button>
+        <button onclick="switchTab('heldBills', this)">⏸️ Held Bills</button>
+        <button onclick="switchTab('returns', this)">↩️ Sale Returns</button>
+        <button onclick="switchTab('cancelBill', this)">❌ Cancel Bill</button>
+        <button onclick="switchTab('billSearch', this)">🔍 Bill Search</button>
+    </div>
+
+    <div class="tab-content active" id="tab-newBill">
+
+    <!-- ── Settings Row ── -->
+    <div class="settings-row">
+        <div class="field">
+            <label>Customer</label>
+            <div style="display:flex;gap:6px;">
+                <select id="customerSelect" style="flex:1;">
+                    <option value="Walk-in Customer" data-phone="">Walk-in Customer</option>
+                    {% for c in customers %}
+                    <option value="{{ c.name }}" data-phone="{{ c.phone or '' }}">{{ c.name }}{% if c.phone %} ({{ c.phone }}){% endif %}</option>
+                    {% endfor %}
+                </select>
+                <button type="button" class="btn btn-primary btn-sm" onclick="showQuickAddCustomer()" title="Quick add customer" style="padding:7px 10px;font-size:0.85rem;">+</button>
+            </div>
+        </div>
+        <div class="field">
+            <label>Payment Method</label>
+            <select id="paymentMethod">
+                <option value="Cash">Cash</option>
+                <option value="UPI">UPI</option>
+                <option value="Card">Card</option>
+                <option value="Net Banking">Net Banking</option>
+                <option value="Credit">Credit (Udhaar)</option>
+            </select>
+        </div>
+        <div class="field">
+            <label>Bill Discount %</label>
+            <input type="number" id="discountPct" value="0" min="0" max="100" step="0.5" style="width:100px;">
+        </div>
+        <label class="wholesale-check">
+            <input type="checkbox" id="wholesaleCheck"> Wholesale
+        </label>
+    </div>
+
+    <!-- ── Search Row ── -->
+    <div class="search-row">
+        <div>
+            <div class="lbl"><span>📷</span> Scan Barcode / Enter Code</div>
+            <input type="text" id="barcodeInput" placeholder="Scan or type barcode..." autocomplete="off">
+        </div>
+        <div class="search-section">
+            <div class="lbl"><span>🔍</span> Search Product (type name, Tamil, or code)</div>
+            <input type="text" id="searchInput" placeholder="Start typing product name..." autocomplete="off" autofocus>
+            <div class="ac-list" id="acList"></div>
+        </div>
+    </div>
+    <div class="shortcut-hint">
+        <span>💡</span>
+        Type to search <span class="kbd">↑↓</span> navigate <span class="kbd">Enter</span> add to bill
+        <span style="margin-left:8px;">|</span>
+        <span class="kbd">Tab</span> switch to barcode
+        <span style="margin-left:8px;">|</span>
+        <span class="kbd">`</span> edit qty
+        <span class="kbd">↑↓</span> switch rows
+        <span class="kbd">Del</span> remove item
+        <span class="kbd">Esc</span> back to search
+    </div>
+
+    <!-- ── Bill Table ── -->
+    <div id="billArea"></div>
+
+    <!-- ── Summary ── -->
+    <div id="summaryArea" style="display:none;"></div>
+
+    <!-- ── Actions ── -->
+    <div class="btn-row" id="actionBtns" style="display:none;">
+        <button class="btn btn-save" onclick="saveBill()">💾 Save &amp; Print</button>
+        <button class="btn btn-print" onclick="printOnly()">🖨️ Print Only</button>
+        <button class="btn btn-hold" onclick="holdBill()">⏸️ Hold Bill</button>
+        <button class="btn btn-whatsapp" onclick="shareWhatsApp()">📱 WhatsApp</button>
+        <button class="btn btn-clear" onclick="clearBill()">🗑️ Clear All</button>
+    </div>
+
+    <!-- ── Live Receipt Preview ── -->
+    <div id="receiptPreview" style="display:none;"></div>
+
+    </div><!-- /tab-newBill -->
+
+    <!-- ══════════ HELD BILLS TAB ══════════ -->
+    <div class="tab-content" id="tab-heldBills">
+        <div class="form-section">
+            <h3>⏸️ Held Bills</h3>
+            <div class="form-row">
+                <div class="field">
+                    <label>Search by name or phone</label>
+                    <input type="text" id="heldSearch" placeholder="Search held bills..." oninput="filterHeldBills()">
+                </div>
+                <button class="btn btn-save" onclick="loadHeldBills()" style="height:40px;">🔄 Refresh</button>
+            </div>
+        </div>
+        <div id="heldBillsList"></div>
+    </div>
+
+    <!-- ══════════ SALE RETURNS TAB ══════════ -->
+    <div class="tab-content" id="tab-returns">
+        <div class="form-section">
+            <h3>↩️ Sale Returns</h3>
+            <div class="form-row">
+                <div class="field">
+                    <label>Search Bill (by number or customer)</label>
+                    <input type="text" id="returnBillSearch" placeholder="Type bill number or customer name..." oninput="searchReturnBills()">
+                </div>
+            </div>
+            <div id="returnBillResults"></div>
+            <div id="returnForm" style="display:none;">
+                <h4 style="margin:16px 0 8px;">Select items to return:</h4>
+                <div id="returnItemsList"></div>
+                <div class="form-row" style="margin-top:12px;">
+                    <div class="field" style="max-width:300px;">
+                        <label>Reason for return</label>
+                        <textarea id="returnReason" rows="2" placeholder="Reason..."></textarea>
+                    </div>
+                </div>
+                <button class="btn btn-clear" onclick="submitReturn()" style="margin-top:8px;">↩️ Process Return</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════════ CANCEL BILL TAB ══════════ -->
+    <div class="tab-content" id="tab-cancelBill">
+        <div class="form-section">
+            <h3>❌ Cancel Bill</h3>
+            <div class="form-row">
+                <div class="field">
+                    <label>Search Active Bill</label>
+                    <input type="text" id="cancelBillSearch" placeholder="Type bill number or customer name..." oninput="searchCancelBills()">
+                </div>
+            </div>
+            <div id="cancelBillResults"></div>
+            <div id="cancelForm" style="display:none;">
+                <div class="result-card" id="cancelBillDetail"></div>
+                <div class="form-row" style="margin-top:12px;">
+                    <div class="field" style="max-width:400px;">
+                        <label>Reason for cancellation</label>
+                        <textarea id="cancelReason" rows="2" placeholder="Enter reason for cancellation..."></textarea>
+                    </div>
+                </div>
+                <button class="btn btn-clear" onclick="submitCancel()" style="margin-top:8px;">❌ Cancel This Bill</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════════ BILL SEARCH TAB ══════════ -->
+    <div class="tab-content" id="tab-billSearch">
+        <div class="form-section">
+            <h3>🔍 Bill Search & Reprint</h3>
+            <div class="form-row">
+                <div class="field">
+                    <label>Search</label>
+                    <input type="text" id="billSearchQuery" placeholder="Bill number or customer..." oninput="searchAllBills()">
+                </div>
+                <div class="field" style="max-width:180px;">
+                    <label>From Date</label>
+                    <input type="date" id="billSearchFrom" onchange="searchAllBills()">
+                </div>
+                <div class="field" style="max-width:180px;">
+                    <label>To Date</label>
+                    <input type="date" id="billSearchTo" onchange="searchAllBills()">
+                </div>
+                <div class="field" style="max-width:150px;">
+                    <label>Type</label>
+                    <select id="billSearchType" onchange="searchAllBills()">
+                        <option value="">All</option>
+                        <option value="sales">Sales</option>
+                        <option value="estimate">Estimate</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        <div id="billSearchResults"></div>
+    </div>
+
+</div>
+
+<!-- Toast container -->
+<!-- Quick Add Customer Modal -->
+<div id="quickAddCustomerOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:9000;" onclick="if(event.target===this)closeQuickAddCustomer()">
+    <div style="background:#fff;border-radius:12px;padding:24px;max-width:400px;margin:80px auto;box-shadow:0 8px 30px rgba(0,0,0,0.15);">
+        <h3 style="margin:0 0 16px;color:#1a1a1a;">Quick Add Customer</h3>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+            <input type="text" id="qcName" placeholder="Customer Name *" style="padding:10px 14px;border:1px solid #e0e0e0;border-radius:8px;font-size:0.9rem;outline:none;">
+            <input type="tel" id="qcPhone" placeholder="Phone Number *" style="padding:10px 14px;border:1px solid #e0e0e0;border-radius:8px;font-size:0.9rem;outline:none;">
+        </div>
+        <div style="display:flex;gap:8px;margin-top:16px;">
+            <button class="btn btn-save" onclick="saveQuickCustomer()" style="flex:1;">Add & Select</button>
+            <button class="btn" style="background:#f5f5f5;color:#666;" onclick="closeQuickAddCustomer()">Cancel</button>
+        </div>
+    </div>
+</div>
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════
+let billItems = [];
+let acIndex = -1;
+let acResults = [];
+let lastSavedBill = null;
+let searchTimer = null;
+
+const STORE = {{ store | tojson }};
+
+// ═══════════════════════════════════════════════════════
+//  DOM REFS
+// ═══════════════════════════════════════════════════════
+const searchInput = document.getElementById('searchInput');
+const barcodeInput = document.getElementById('barcodeInput');
+const acList = document.getElementById('acList');
+const billArea = document.getElementById('billArea');
+const summaryArea = document.getElementById('summaryArea');
+const actionBtns = document.getElementById('actionBtns');
+const receiptPreview = document.getElementById('receiptPreview');
+
+// ═══════════════════════════════════════════════════════
+//  SEARCH / AUTOCOMPLETE
+// ═══════════════════════════════════════════════════════
+searchInput.addEventListener('input', function() {
+    clearTimeout(searchTimer);
+    const q = this.value.trim();
+    if (q.length < 1) { hideAC(); return; }
+    searchTimer = setTimeout(() => doSearch(q), 120);
+});
+
+searchInput.addEventListener('keydown', function(e) {
+    if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        moveAC(1);
+    } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        moveAC(-1);
+    } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (acIndex >= 0 && acResults[acIndex]) {
+            addProduct(acResults[acIndex]);
+        } else if (acResults.length > 0) {
+            addProduct(acResults[0]);
+        }
+    } else if (e.key === 'Escape') {
+        hideAC();
+    }
+});
+
+// Keep focus logic — delay hide so clicks on dropdown register
+searchInput.addEventListener('blur', function() {
+    setTimeout(() => hideAC(), 180);
+});
+
+async function doSearch(q) {
+    try {
+        const res = await fetch('/api/search?q=' + encodeURIComponent(q));
+        acResults = await res.json();
+        acIndex = -1;
+        renderAC();
+    } catch(err) {
+        console.error('Search error:', err);
+    }
+}
+
+function renderAC() {
+    if (acResults.length === 0) { hideAC(); return; }
+    const isWholesale = document.getElementById('wholesaleCheck').checked;
+
+    acList.innerHTML = acResults.map((p, i) => {
+        const price = isWholesale && p.wholesale_price ? p.wholesale_price : p.selling_price;
+        const displayName = p.display_name || p.name;
+        const stockClass = p.stock <= 0 ? 'low' : (p.stock <= (p.min_stock || 5) ? 'low' : '');
+        return `<div class="ac-item${i === acIndex ? ' active' : ''}" onmousedown="addProduct(acResults[${i}])">
+            <div>
+                <div class="ac-name">${escHtml(p.name)}</div>
+                ${displayName !== p.name ? `<div class="ac-tamil">${escHtml(displayName)}</div>` : ''}
+                <div class="ac-meta">${escHtml(p.product_code || '')} · ${escHtml(p.unit || 'piece')} · ${escHtml(p.category || '')}</div>
+            </div>
+            <div style="text-align:right;">
+                <div class="ac-price">\u20b9${Number(price).toFixed(2)}</div>
+                <div class="ac-stock ${stockClass}">Stock: ${p.stock}</div>
+            </div>
+        </div>`;
+    }).join('');
+    acList.classList.add('show');
+}
+
+function moveAC(dir) {
+    if (acResults.length === 0) return;
+    acIndex = Math.max(-1, Math.min(acResults.length - 1, acIndex + dir));
+    renderAC();
+    // Scroll active item into view
+    const active = acList.querySelector('.ac-item.active');
+    if (active) active.scrollIntoView({ block: 'nearest' });
+}
+
+function hideAC() {
+    acList.classList.remove('show');
+    acIndex = -1;
+}
+
+// ═══════════════════════════════════════════════════════
+//  BARCODE SCANNER
+// ═══════════════════════════════════════════════════════
+barcodeInput.addEventListener('keydown', async function(e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        const code = this.value.trim();
+        if (!code) return;
+        try {
+            const res = await fetch('/api/barcode/' + encodeURIComponent(code));
+            if (res.ok) {
+                const p = await res.json();
+                addProduct(p);
+            } else {
+                showToast('No product found for code: ' + code, 'error');
+            }
+        } catch(err) {
+            showToast('Error scanning barcode', 'error');
+        }
+        this.value = '';
+        // CRITICAL: refocus search input after barcode scan
+        searchInput.focus();
+    }
+});
+
+// ═══════════════════════════════════════════════════════
+//  ADD PRODUCT TO BILL
+// ═══════════════════════════════════════════════════════
+function addProduct(product) {
+    const isWholesale = document.getElementById('wholesaleCheck').checked;
+    const price = isWholesale && product.wholesale_price ? product.wholesale_price : product.selling_price;
+    const purchasePrice = product.purchase_price || 0;
+
+    // Out-of-stock warning
+    if (product.stock <= 0) {
+        if (!confirm(product.name + ' is OUT OF STOCK (Stock: 0). Add anyway?')) {
+            searchInput.value = '';
+            hideAC();
+            searchInput.focus();
+            return;
+        }
+    } else {
+        const existingQty = (billItems.find(i => i.product_id === product.id) || {}).qty || 0;
+        if (existingQty + 1 > product.stock) {
+            showToast('Warning: Only ' + product.stock + ' ' + (product.unit || 'units') + ' in stock!', 'error');
+        }
+    }
+
+    const existing = billItems.find(item => item.product_id === product.id);
+    if (existing) {
+        existing.qty += 1;
+        existing.total = +(existing.qty * existing.price).toFixed(2);
+    } else {
+        billItems.push({
+            product_id: product.id,
+            product: product.name,
+            display_name: product.display_name || product.name,
+            qty: 1,
+            unit: product.unit || 'piece',
+            price: price,
+            purchase_price: purchasePrice,
+
+            hsn_code: product.hsn_code || '',
+            gst_rate: product.gst_rate || 0,
+            total: price,
+        });
+    }
+
+    // Clear search, hide autocomplete, render updated bill
+    searchInput.value = '';
+    hideAC();
+    renderBill();
+    showToast('Added: ' + product.name, 'success');
+
+    // Auto-focus the qty field of the added/updated item so user can adjust
+    requestAnimationFrame(() => {
+        const idx = billItems.findIndex(i => i.product_id === product.id);
+        if (idx >= 0) {
+            focusQtyAt(idx);
+        } else {
+            searchInput.focus();
+        }
+    });
+}
+
+// ═══════════════════════════════════════════════════════
+//  RENDER BILL TABLE + SUMMARY
+// ═══════════════════════════════════════════════════════
+function renderBill() {
+    if (billItems.length === 0) {
+        billArea.innerHTML = `<div class="empty-bill">
+            <h3>🛒 No items in bill</h3>
+            <p>Search or scan products to start billing</p>
+        </div>`;
+        summaryArea.style.display = 'none';
+        actionBtns.style.display = 'none';
+        receiptPreview.style.display = 'none';
+        return;
+    }
+
+    let rows = '';
+    billItems.forEach((item, idx) => {
+        rows += `<tr>
+            <td style="text-align:center;color:#999;font-weight:600;">${idx + 1}</td>
+            <td>
+                <div class="product-name">${escHtml(item.product)}</div>
+                ${item.display_name && item.display_name !== item.product
+                    ? `<div class="product-tamil">${escHtml(item.display_name)}</div>` : ''}
+            </td>
+            <td>
+                <input type="number" class="qty-input" value="${item.qty}" min="0.01" step="1"
+                    data-idx="${idx}"
+                    onchange="updateQty(${idx}, this.value)"
+                    onfocus="this.select()"
+                    onkeydown="handleQtyKey(event, ${idx})">
+            </td>
+            <td>${escHtml(item.unit)}</td>
+            <td class="rate-col">\u20b9${Number(item.price).toFixed(2)}</td>
+            <td class="total-col">\u20b9${Number(item.total).toFixed(2)}</td>
+            <td><button class="del-btn" data-idx="${idx}" onclick="removeItem(${idx})" onkeydown="handleDelKey(event, ${idx})" title="Remove item (Delete)">&times;</button></td>
+        </tr>`;
+    });
+
+    billArea.innerHTML = `<div class="bill-table-wrap"><table class="bill-table">
+        <thead><tr>
+            <th style="width:40px;text-align:center;">No</th>
+            <th>Product</th>
+            <th style="width:90px;">Qty</th>
+            <th style="width:70px;">Unit</th>
+            <th style="width:100px;">Rate</th>
+            <th style="width:110px;">Total</th>
+            <th style="width:50px;">Del</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+    </table></div>`;
+
+    // ── Summary calculations ──
+    const discountPct = parseFloat(document.getElementById('discountPct').value) || 0;
+    const subtotal = billItems.reduce((s, i) => s + i.total, 0);
+    const totalQty = billItems.reduce((s, i) => s + i.qty, 0);
+    const discountAmt = subtotal * (discountPct / 100);
+
+    const taxableAmount = subtotal - discountAmt;
+
+    // GST computation per item
+    let totalCgst = 0, totalSgst = 0, totalGst = 0;
+    billItems.forEach(item => {
+        const gstRate = parseFloat(item.gst_rate) || 0;
+        if (gstRate > 0) {
+            const itemTaxable = (subtotal > 0) ? (item.total / subtotal) * taxableAmount : 0;
+            const itemGst = itemTaxable * gstRate / 100;
+            totalCgst += itemGst / 2;
+            totalSgst += itemGst / 2;
+            totalGst += itemGst;
+        }
+    });
+    totalCgst = Math.round(totalCgst * 100) / 100;
+    totalSgst = Math.round(totalSgst * 100) / 100;
+    totalGst = Math.round(totalGst * 100) / 100;
+
+    const afterGst = taxableAmount + totalGst;
+    const grandTotal = Math.round(afterGst);
+    const roundOff = grandTotal - afterGst;
+
+    summaryArea.style.display = 'flex';
+    summaryArea.className = 'summary-bar';
+    summaryArea.innerHTML = `
+        <div class="summary-details">
+            <div class="summary-item">
+                <div class="s-label">Subtotal</div>
+                <div class="s-value">\u20b9${subtotal.toFixed(2)}</div>
+            </div>
+            <div class="summary-item">
+                <div class="s-label">Items</div>
+                <div class="s-value">${billItems.length}</div>
+            </div>
+            <div class="summary-item">
+                <div class="s-label">Total Qty</div>
+                <div class="s-value">${totalQty.toFixed(2)}</div>
+            </div>
+            ${discountPct > 0 ? `<div class="summary-item">
+                <div class="s-label">Discount (${discountPct}%)</div>
+                <div class="s-value discount">-\u20b9${discountAmt.toFixed(2)}</div>
+            </div>` : ''}
+            ${totalGst > 0 ? `<div class="summary-item">
+                <div class="s-label">CGST</div>
+                <div class="s-value">\u20b9${totalCgst.toFixed(2)}</div>
+            </div>
+            <div class="summary-item">
+                <div class="s-label">SGST</div>
+                <div class="s-value">\u20b9${totalSgst.toFixed(2)}</div>
+            </div>` : ''}
+            ${roundOff !== 0 ? `<div class="summary-item">
+                <div class="s-label">Round Off</div>
+                <div class="s-value">${roundOff >= 0 ? '+' : ''}\u20b9${roundOff.toFixed(2)}</div>
+            </div>` : ''}
+        </div>
+        <div class="grand-total">
+            <small>Grand Total</small>
+            \u20b9${grandTotal.toFixed(2)}
+        </div>`;
+    actionBtns.style.display = 'flex';
+
+    // ── Live Receipt Preview ──
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('en-IN');
+    const customer = document.getElementById('customerSelect').value;
+    let receiptRows = billItems.map((item, i) =>
+        `<tr>
+            <td>${i+1}.</td>
+            <td>${escHtml(item.display_name || item.product)}</td>
+            <td class="r-right">${item.qty}</td>
+            <td style="text-align:center;">${item.unit}</td>
+            <td class="r-right">${item.total.toFixed(2)}</td>
+        </tr>`
+    ).join('');
+
+    receiptPreview.style.display = 'block';
+    receiptPreview.innerHTML = `<div class="receipt-preview">
+        <div class="r-store">${escHtml(STORE.name || 'My Store')}</div>
+        ${STORE.address ? `<div style="text-align:center;font-size:10px;">${escHtml(STORE.address)}</div>` : ''}
+        ${STORE.phone ? `<div style="text-align:center;font-size:10px;">Ph: ${escHtml(STORE.phone)}</div>` : ''}
+        
+        <div class="r-title">CASH BILL</div>
+        <div class="r-info">
+            <span>Bill No: ---</span>
+            <span>Date: ${dateStr}</span>
+        </div>
+        <hr>
+        <table>
+            <thead><tr><th>No</th><th>Item Name</th><th class="r-right">Qty</th><th></th><th class="r-right">Amount</th></tr></thead>
+            <tbody>${receiptRows}</tbody>
+        </table>
+        <hr>
+        <div class="r-net">
+            <span class="r-label">NET AMOUNT</span>
+            <span class="r-amount">${grandTotal.toFixed(2)}</span>
+        </div>
+        <hr>
+        <div class="r-footer">
+            <div>Total Items: ${billItems.length} | Total Qty: ${totalQty.toFixed(2)}</div>
+            <div>Customer: ${escHtml(customer)}</div>
+        </div>
+    </div>`;
+}
+
+function updateQty(idx, val) {
+    const qty = parseFloat(val);
+    if (!qty || qty <= 0) { removeItem(idx); return; }
+    billItems[idx].qty = qty;
+    billItems[idx].total = +(qty * billItems[idx].price).toFixed(2);
+    renderBill();
+    // CRITICAL: refocus search after qty edit
+    searchInput.focus();
+}
+
+function removeItem(idx) {
+    const name = billItems[idx].product;
+    billItems.splice(idx, 1);
+    renderBill();
+    showToast('Removed: ' + name, 'info');
+    // CRITICAL: refocus search after delete
+    searchInput.focus();
+}
+
+// ═══════════════════════════════════════════════════════
+//  KEYBOARD NAVIGATION IN BILL TABLE
+// ═══════════════════════════════════════════════════════
+
+// Handle keys inside a qty input field
+function handleQtyKey(e, idx) {
+    if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        focusQtyAt(idx + 1);
+    } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (idx > 0) focusQtyAt(idx - 1);
+        else searchInput.focus();
+    } else if (e.key === 'Enter') {
+        e.preventDefault();
+        // Confirm the qty change, then go back to search
+        updateQty(idx, e.target.value);
+        searchInput.focus();
+    } else if (e.key === 'Escape') {
+        e.preventDefault();
+        searchInput.focus();
+    } else if (e.key === 'Delete' || (e.key === 'Backspace' && e.target.value === '')) {
+        // If field is empty and backspace is pressed, or Delete key, focus the del button
+        if (e.key === 'Delete') {
+            e.preventDefault();
+            removeItem(idx);
+        }
+    } else if (e.key === 'Tab' && !e.shiftKey) {
+        // Tab from qty goes to the delete button of the same row
+        e.preventDefault();
+        const delBtn = document.querySelector(`.del-btn[data-idx="${idx}"]`);
+        if (delBtn) delBtn.focus();
+    }
+}
+
+// Handle keys on the delete button
+function handleDelKey(e, idx) {
+    if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        removeItem(idx);
+    } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        focusQtyAt(idx + 1);
+    } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        focusQtyAt(idx);
+    } else if (e.key === 'Escape') {
+        e.preventDefault();
+        searchInput.focus();
+    } else if (e.key === 'Delete') {
+        e.preventDefault();
+        removeItem(idx);
+    } else if (e.key === 'Tab' && e.shiftKey) {
+        // Shift+Tab goes back to qty of same row
+        e.preventDefault();
+        focusQtyAt(idx);
+    } else if (e.key === 'Tab' && !e.shiftKey) {
+        // Tab from delete goes to qty of next row, or search if last
+        e.preventDefault();
+        if (idx < billItems.length - 1) focusQtyAt(idx + 1);
+        else searchInput.focus();
+    }
+}
+
+// Focus the qty input at a given row index
+function focusQtyAt(idx) {
+    const input = document.querySelector(`.qty-input[data-idx="${idx}"]`);
+    if (input) {
+        input.focus();
+        input.select();
+    }
+}
+
+// Global keyboard shortcut: F2 or backtick (`) to jump into the first qty field
+document.addEventListener('keydown', function(e) {
+    // F2 or ` — focus first qty input in the bill table
+    if ((e.key === 'F2' || (e.key === '`' && !e.ctrlKey && !e.metaKey && document.activeElement === searchInput)) && billItems.length > 0) {
+        e.preventDefault();
+        focusQtyAt(0);
+    }
+});
+
+// ═══════════════════════════════════════════════════════
+//  RESET TO FRESH NEW BILL
+// ═══════════════════════════════════════════════════════
+function resetBillPage() {
+    billItems = [];
+    lastSavedBill = null;
+    document.getElementById('customerSelect').selectedIndex = 0;
+    document.getElementById('paymentMethod').selectedIndex = 0;
+    document.getElementById('discountPct').value = '0';
+    document.getElementById('wholesaleCheck').checked = false;
+    searchInput.value = '';
+    barcodeInput.value = '';
+    hideAC();
+    renderBill();
+    searchInput.focus();
+}
+
+function clearBill() {
+    if (billItems.length > 0 && !confirm('Clear all items from the bill?')) return;
+    resetBillPage();
+}
+
+// ═══════════════════════════════════════════════════════
+//  SAVE BILL
+// ═══════════════════════════════════════════════════════
+async function saveBill() {
+    if (billItems.length === 0) { showToast('No items to save', 'error'); return; }
+
+    const paymentMethod = document.getElementById('paymentMethod').value;
+    const customerName = document.getElementById('customerSelect').value;
+
+    // Credit sales require a named customer
+    if (paymentMethod === 'Credit' && customerName === 'Walk-in Customer') {
+        showToast('Credit sale requires a named customer. Select or add a customer first.', 'error');
+        return;
+    }
+
+    const discountPct = parseFloat(document.getElementById('discountPct').value) || 0;
+    const subtotal = billItems.reduce((s, i) => s + i.total, 0);
+    const discountAmt = subtotal * (discountPct / 100);
+
+    const saveAfterDiscount = subtotal - discountAmt;
+    const grandTotal = Math.round(saveAfterDiscount);
+
+    const payload = {
+        customer_name: customerName,
+        items: billItems,
+        subtotal: subtotal,
+        discount: discountAmt,
+        discount_pct: discountPct,
+        grand_total: grandTotal,
+        payment_method: paymentMethod,
+        bill_type: 'sales',
+        is_wholesale: document.getElementById('wholesaleCheck').checked,
+    };
+
+    try {
+        const res = await fetch('/api/save_bill', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+        });
+        const bill = await res.json();
+        showToast('Bill ' + bill.bill_number + ' saved!', 'success');
+        lastSavedBill = { bill, payload };
+        printReceipt(bill, payload);
+
+        // Credit records are created server-side in flask_app.py when payment_method is 'Credit'
+        // (removed client-side /api/credits/add call to avoid double stock deduction)
+
+        // Ask if user wants to share on WhatsApp
+        const custSel = document.getElementById('customerSelect');
+        const custPhone = custSel.selectedOptions[0]?.dataset.phone;
+        if (custPhone && custPhone.length >= 10) {
+            if (confirm('Send bill on WhatsApp to ' + customerName + '?')) {
+                shareWhatsApp(bill, payload, custPhone);
+            }
+        }
+        resetBillPage();
+    } catch(err) {
+        showToast('Error saving bill: ' + err.message, 'error');
+    }
+}
+
+// ═══════════════════════════════════════════════════════
+//  WHATSAPP SHARE
+// ═══════════════════════════════════════════════════════
+function shareWhatsApp(bill, payload, phone) {
+    // If called from the button (no args), use lastSavedBill or current items
+    if (!bill && !payload) {
+        if (lastSavedBill) {
+            bill = lastSavedBill.bill;
+            payload = lastSavedBill.payload;
+        } else if (billItems.length > 0) {
+            // Share current unsaved bill as preview
+            const discountPct = parseFloat(document.getElementById('discountPct').value) || 0;
+            const subtotal = billItems.reduce((s, i) => s + i.total, 0);
+            const discountAmt = subtotal * (discountPct / 100);
+            const grandTotal = Math.round(subtotal - discountAmt);
+            bill = { bill_number: 'DRAFT' };
+            payload = {
+                customer_name: document.getElementById('customerSelect').value,
+                items: billItems,
+                subtotal, discount: discountAmt, grand_total: grandTotal,
+            };
+        } else {
+            showToast('No bill to share', 'error');
+            return;
+        }
+        const custSel = document.getElementById('customerSelect');
+        phone = phone || custSel.selectedOptions[0]?.dataset.phone || '';
+    }
+
+    const storeName = STORE.name || 'QuickBill India';
+    const storePhone = STORE.phone || '';
+    const billNo = bill.bill_number || 'N/A';
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('en-IN') + ' ' + now.toLocaleTimeString('en-IN', {hour:'2-digit', minute:'2-digit'});
+
+    let itemLines = '';
+    (payload.items || []).forEach((item, i) => {
+        const name = item.display_name && item.display_name !== item.product ? `${item.product} (${item.display_name})` : (item.product || item.name || '');
+        itemLines += `${i+1}. ${name}\n   ${item.qty} x ₹${item.price.toFixed(2)} = ₹${item.total.toFixed(2)}\n`;
+    });
+
+    let msg = `🧾 *${storeName}*\n`;
+    msg += `━━━━━━━━━━━━━━━\n`;
+    msg += `📋 Bill No: *${billNo}*\n`;
+    msg += `📅 Date: ${dateStr}\n`;
+    msg += `👤 Customer: ${payload.customer_name || 'Walk-in'}\n`;
+    msg += `━━━━━━━━━━━━━━━\n`;
+    msg += `📦 *Items:*\n${itemLines}`;
+    msg += `━━━━━━━━━━━━━━━\n`;
+    msg += `💰 Subtotal: ₹${(payload.subtotal || 0).toFixed(2)}\n`;
+    if (payload.discount > 0) msg += `🏷️ Discount: -₹${payload.discount.toFixed(2)}\n`;
+    msg += `\n🔥 *TOTAL: ₹${(payload.grand_total || 0).toFixed(2)}*\n`;
+    msg += `━━━━━━━━━━━━━━━\n`;
+    if (storePhone) msg += `📞 ${storePhone}\n`;
+    msg += `🙏 Thank you for shopping with us!`;
+
+    const encoded = encodeURIComponent(msg);
+    // Format phone: add 91 country code if not present
+    let waPhone = (phone || '').replace(/[^0-9]/g, '');
+    if (waPhone.length === 10) waPhone = '91' + waPhone;
+
+    let waUrl;
+    if (waPhone) {
+        waUrl = `https://wa.me/${waPhone}?text=${encoded}`;
+    } else {
+        // No phone — open WhatsApp with message, user picks contact
+        waUrl = `https://wa.me/?text=${encoded}`;
+    }
+    window.open(waUrl, '_blank');
+    showToast('Opening WhatsApp...', 'success');
+    resetBillPage();
+}
+
+// ═══════════════════════════════════════════════════════
+//  HOLD BILL
+// ═══════════════════════════════════════════════════════
+async function holdBill() {
+    if (billItems.length === 0) { showToast('No items to hold', 'error'); return; }
+    const customerName = document.getElementById('customerSelect').value;
+    const payload = {
+        customer_name: customerName,
+        items: billItems,
+        note: 'Held from billing counter',
+    };
+    try {
+        const res = await fetch('/api/hold_bill', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+        });
+        if (res.ok) {
+            const held = await res.json();
+            showToast('Bill held: ' + (held.hold_number || 'OK'), 'info');
+            resetBillPage();
+        } else {
+            showToast('Error holding bill', 'error');
+        }
+    } catch(err) {
+        showToast('Error holding bill', 'error');
+    }
+}
+
+// ═══════════════════════════════════════════════════════
+//  PRINT
+// ═══════════════════════════════════════════════════════
+function printOnly() {
+    if (billItems.length === 0) return;
+    const discountPct = parseFloat(document.getElementById('discountPct').value) || 0;
+    const subtotal = billItems.reduce((s, i) => s + i.total, 0);
+    const discountAmt = subtotal * (discountPct / 100);
+    const grandTotal = Math.round(subtotal - discountAmt);
+    printReceipt(null, {
+        customer_name: document.getElementById('customerSelect').value,
+        subtotal: subtotal,
+        discount: discountAmt,
+        grand_total: grandTotal,
+        payment_method: document.getElementById('paymentMethod').value,
+    });
+    if (!confirm('Bill printed (not saved). Clear the bill?')) return;
+    resetBillPage();
+}
+
+function printReceipt(bill, data) {
+    const storeName = STORE.name || 'QuickBill India';
+    const storeAddr = STORE.address || '';
+    const storePhone = STORE.phone || '';
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('en-IN', { day:'2-digit', month:'2-digit', year:'numeric' });
+    const timeStr = now.toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' });
+    const billNo = bill ? bill.bill_number : 'PREVIEW';
+    const payMethod = data.payment_method || 'Cash';
+    const customerName = data.customer_name || 'Walk-in Customer';
+    const totalQty = billItems.reduce((s, i) => s + i.qty, 0);
+
+    let rows = billItems.map((item, i) =>
+        `<tr>
+            <td style="font-size:11px;">${i + 1}</td>
+            <td style="font-size:11px;">${escHtml(item.display_name || item.product)}</td>
+            <td style="text-align:center;font-size:11px;">${item.qty}</td>
+            <td style="text-align:center;font-size:10px;">${item.unit}</td>
+            <td style="text-align:right;font-size:11px;">${item.price.toFixed(2)}</td>
+            <td style="text-align:right;font-size:11px;font-weight:bold;">${item.total.toFixed(2)}</td>
+        </tr>`
+    ).join('');
+
+    const amountInWords = numberToWordsINR(data.grand_total);
+
+    const html = `<!DOCTYPE html>
+<html><head><title>Bill - ${billNo}</title>
+<style>
+    @page { margin: 2mm; size: 80mm auto; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Courier New', monospace; width: 76mm; margin: 0 auto; padding: 3mm; font-size: 12px; }
+    .center { text-align: center; }
+    .bold { font-weight: bold; }
+    .store-name { font-size: 16px; font-weight: bold; margin-bottom: 2px; }
+    .divider { border-top: 1px dashed #000; margin: 4px 0; }
+    table { width: 100%; border-collapse: collapse; }
+    th { font-size: 10px; text-align: left; border-bottom: 1px solid #000; padding: 2px 1px; }
+    td { padding: 2px 1px; vertical-align: top; }
+    .net-row td { font-size: 16px; font-weight: bold; padding-top: 4px; }
+    .footer { font-size: 10px; text-align: center; margin-top: 6px; color: #555; }
+</style>
+</head><body>
+    <div class="center store-name">${escHtml(storeName)}</div>
+    ${storeAddr ? `<div class="center" style="font-size:10px;">${escHtml(storeAddr)}</div>` : ''}
+    ${storePhone ? `<div class="center" style="font-size:10px;">Ph: ${escHtml(storePhone)}</div>` : ''}
+    <div class="center bold" style="font-size:18px;letter-spacing:3px;margin:6px 0;">CASH BILL</div>
+
+    <div style="display:flex;justify-content:space-between;font-size:10px;">
+        <span>No: ${billNo}</span><span>${dateStr} ${timeStr}</span>
+    </div>
+    <div style="font-size:10px;">Customer: ${escHtml(customerName)} | Pay: ${payMethod}</div>
+
+    <div class="divider"></div>
+
+    <table>
+        <thead><tr>
+            <th>#</th><th>Item</th><th style="text-align:center;">Qty</th>
+            <th style="text-align:center;">Unit</th><th style="text-align:right;">Rate</th>
+            <th style="text-align:right;">Amt</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+    </table>
+
+    <div class="divider"></div>
+
+    <table>
+        <tr><td style="font-size:11px;">Subtotal</td><td style="text-align:right;font-size:11px;">${data.subtotal.toFixed(2)}</td></tr>
+        ${data.discount > 0 ? `<tr><td style="font-size:11px;">Discount</td><td style="text-align:right;font-size:11px;">-${data.discount.toFixed(2)}</td></tr>` : ''}
+    </table>
+
+    <div class="divider" style="border-top:2px solid #000;"></div>
+
+    <table>
+        <tr class="net-row">
+            <td>NET AMOUNT</td>
+            <td style="text-align:right;font-size:20px;">\u20b9 ${data.grand_total.toFixed(2)}</td>
+        </tr>
+    </table>
+
+    <div class="divider"></div>
+
+    <div style="font-size:10px;font-style:italic;">${amountInWords}</div>
+
+    <div class="divider"></div>
+
+    <div style="font-size:10px;display:flex;justify-content:space-between;">
+        <span>Items: ${billItems.length}</span>
+        <span>Qty: ${totalQty.toFixed(2)}</span>
+    </div>
+
+    <div class="footer" style="margin-top:8px;">
+        Thank you! Visit again.<br>
+        Powered by QuickBill India
+    </div>
+</body></html>`;
+
+    const w = window.open('', '_blank', 'width=350,height=600');
+    if (w) {
+        w.document.write(html);
+        w.document.close();
+        setTimeout(() => w.print(), 400);
+    }
+}
+
+// ═══════════════════════════════════════════════════════
+//  NUMBER TO WORDS (INR)
+// ═══════════════════════════════════════════════════════
+function numberToWordsINR(amount) {
+    const ones = ['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine',
+                  'Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen',
+                  'Seventeen','Eighteen','Nineteen'];
+    const tens = ['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+
+    if (!amount || amount === 0) return 'Rupees Zero Only';
+    const num = Math.round(Math.abs(amount));
+
+    function twoDigits(n) {
+        if (n < 20) return ones[n];
+        return tens[Math.floor(n / 10)] + (n % 10 ? ' ' + ones[n % 10] : '');
+    }
+    function threeDigits(n) {
+        if (n >= 100) return ones[Math.floor(n / 100)] + ' Hundred' + (n % 100 ? ' ' + twoDigits(n % 100) : '');
+        return twoDigits(n);
+    }
+
+    let parts = [], n = num;
+    if (n >= 10000000) { parts.push(twoDigits(Math.floor(n / 10000000)) + ' Crore'); n %= 10000000; }
+    if (n >= 100000) { parts.push(twoDigits(Math.floor(n / 100000)) + ' Lakh'); n %= 100000; }
+    if (n >= 1000) { parts.push(twoDigits(Math.floor(n / 1000)) + ' Thousand'); n %= 1000; }
+    if (n > 0) { parts.push(threeDigits(n)); }
+
+    return 'Rupees ' + parts.join(' ') + ' Only';
+}
+
+// ═══════════════════════════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════════════════════════
+function showToast(msg, type) {
+    type = type || 'success';
+    const container = document.getElementById('toastContainer');
+    const el = document.createElement('div');
+    el.className = 'toast ' + type;
+    el.textContent = msg;
+    container.appendChild(el);
+    // Trigger reflow then animate in
+    requestAnimationFrame(() => el.classList.add('show'));
+    setTimeout(() => {
+        el.classList.remove('show');
+        setTimeout(() => el.remove(), 350);
+    }, 2200);
+}
+
+// ═══════════════════════════════════════════════════════
+//  UTILITY
+// ═══════════════════════════════════════════════════════
+function escHtml(str) {
+    if (!str) return '';
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+}
+
+// ═══════════════════════════════════════════════════════
+//  QUICK ADD CUSTOMER
+// ═══════════════════════════════════════════════════════
+function showQuickAddCustomer() {
+    document.getElementById('quickAddCustomerOverlay').style.display = 'block';
+    document.getElementById('qcName').value = '';
+    document.getElementById('qcPhone').value = '';
+    document.getElementById('qcName').focus();
+}
+function closeQuickAddCustomer() {
+    document.getElementById('quickAddCustomerOverlay').style.display = 'none';
+    searchInput.focus();
+}
+async function saveQuickCustomer() {
+    const name = document.getElementById('qcName').value.trim();
+    const phone = document.getElementById('qcPhone').value.trim();
+    if (!name || !phone) { showToast('Name and phone are required', 'error'); return; }
+    try {
+        const res = await fetch('/api/customers/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, phone }),
+        });
+        if (res.ok) {
+            const cust = await res.json();
+            // Add to dropdown and select
+            const sel = document.getElementById('customerSelect');
+            const opt = document.createElement('option');
+            opt.value = cust.name;
+            opt.dataset.phone = cust.phone || '';
+            opt.textContent = cust.name + (cust.phone ? ' (' + cust.phone + ')' : '');
+            sel.insertBefore(opt, sel.options[1]); // After Walk-in
+            sel.value = cust.name;
+            closeQuickAddCustomer();
+            showToast('Customer added: ' + cust.name, 'success');
+        } else {
+            showToast('Failed to add customer', 'error');
+        }
+    } catch(err) { showToast('Error: ' + err.message, 'error'); }
+}
+
+// ═══════════════════════════════════════════════════════
+//  DISCOUNT CHANGE HANDLER
+// ═══════════════════════════════════════════════════════
+document.getElementById('discountPct').addEventListener('input', renderBill);
+
+// ═══════════════════════════════════════════════════════
+//  TAB SWITCHING
+// ═══════════════════════════════════════════════════════
+function switchTab(tabId, btn) {
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.billing-tabs button').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + tabId).classList.add('active');
+    btn.classList.add('active');
+    if (tabId === 'heldBills') loadHeldBills();
+    if (tabId === 'newBill') setTimeout(() => searchInput.focus(), 100);
+}
+
+// ═══════════════════════════════════════════════════════
+//  HELD BILLS
+// ═══════════════════════════════════════════════════════
+let heldBillsData = [];
+
+async function loadHeldBills() {
+    try {
+        const res = await fetch('/api/held_bills');
+        heldBillsData = await res.json();
+        renderHeldBills();
+    } catch(err) { showToast('Error loading held bills', 'error'); }
+}
+
+function filterHeldBills() {
+    renderHeldBills();
+}
+
+function renderHeldBills() {
+    const q = (document.getElementById('heldSearch').value || '').toLowerCase();
+    const filtered = heldBillsData.filter(h =>
+        (h.customer_name || '').toLowerCase().includes(q) ||
+        (h.phone || '').toLowerCase().includes(q) ||
+        (h.hold_number || '').toLowerCase().includes(q)
+    );
+
+    if (filtered.length === 0) {
+        document.getElementById('heldBillsList').innerHTML = '<div class="empty-bill"><h3>No held bills</h3><p>No bills on hold right now</p></div>';
+        return;
+    }
+
+    const now = new Date();
+    document.getElementById('heldBillsList').innerHTML = filtered.map(h => {
+        const created = new Date(h.created_at);
+        const daysDiff = Math.floor((now - created) / (1000 * 60 * 60 * 24));
+        const warning = daysDiff > 15 ? `<div class="held-warning">⚠️ Held for ${daysDiff} days</div>` : '';
+        const itemList = (h.items || []).map(i => `${i.product || i.name} x${i.qty}`).join(', ');
+        const total = (h.items || []).reduce((s, i) => s + (i.total || i.price * i.qty || 0), 0);
+        return `<div class="held-card">
+            ${warning}
+            <div class="held-header">
+                <h4>${escHtml(h.hold_number || 'HOLD-' + h.id)}</h4>
+                <span class="held-meta">${h.created_at || ''}</span>
+            </div>
+            <div class="held-meta">Customer: ${escHtml(h.customer_name || 'Walk-in')} ${h.phone ? '| Ph: ' + escHtml(h.phone) : ''}</div>
+            <div class="held-items">${escHtml(itemList) || 'No items'}</div>
+            <div style="font-weight:600;color:#11998e;margin-bottom:8px;">Total: \u20b9${total.toFixed(2)}</div>
+            <div class="held-actions">
+                <button class="btn btn-save btn-sm" onclick="resumeHeld(${h.id})">▶️ Resume</button>
+                <button class="btn btn-clear btn-sm" onclick="deleteHeld(${h.id})">🗑️ Delete</button>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+async function resumeHeld(id) {
+    // Warn if current bill has items
+    if (billItems.length > 0) {
+        if (!confirm('You have ' + billItems.length + ' item(s) in the current bill. Resuming will replace them. Continue?')) return;
+    }
+    try {
+        const res = await fetch('/api/held_bills/' + id + '/resume', { method: 'POST' });
+        if (res.ok) {
+            const entry = await res.json();
+            billItems = (entry.items || []).map(item => ({
+                product_id: item.product_id || 0,
+                product: item.product || item.name || '',
+                display_name: item.display_name || item.product || item.name || '',
+                qty: item.qty || 1,
+                unit: item.unit || 'piece',
+                price: item.price || 0,
+                purchase_price: item.purchase_price || 0,
+
+                hsn_code: item.hsn_code || '',
+                total: item.total || (item.price * item.qty) || 0,
+            }));
+            switchTab('newBill', document.querySelector('.billing-tabs button'));
+            renderBill();
+            showToast('Bill resumed!', 'success');
+        }
+    } catch(err) { showToast('Error resuming bill', 'error'); }
+}
+
+async function deleteHeld(id) {
+    if (!confirm('Delete this held bill?')) return;
+    try {
+        await fetch('/api/held_bills/' + id, { method: 'DELETE' });
+        showToast('Held bill deleted', 'info');
+        loadHeldBills();
+    } catch(err) { showToast('Error deleting', 'error'); }
+}
+
+// ═══════════════════════════════════════════════════════
+//  SALE RETURNS
+// ═══════════════════════════════════════════════════════
+let returnBillsCache = [];
+let selectedReturnBill = null;
+
+async function searchReturnBills() {
+    const q = document.getElementById('returnBillSearch').value.trim();
+    if (q.length < 2) { document.getElementById('returnBillResults').innerHTML = ''; return; }
+    try {
+        const res = await fetch('/api/bills/search?q=' + encodeURIComponent(q));
+        returnBillsCache = (await res.json()).filter(b => b.status === 'active');
+        renderReturnBillResults();
+    } catch(err) {}
+}
+
+function renderReturnBillResults() {
+    const container = document.getElementById('returnBillResults');
+    if (returnBillsCache.length === 0) {
+        container.innerHTML = '<p style="color:#999;padding:8px;">No active bills found</p>';
+        return;
+    }
+    container.innerHTML = returnBillsCache.slice(0, 10).map(b =>
+        `<div class="result-card" style="cursor:pointer;" onclick="selectReturnBill(${b.id})">
+            <span class="bill-no">${escHtml(b.bill_number)}</span> — ${escHtml(b.customer_name)}
+            <span style="float:right;font-weight:600;">\u20b9${(b.total_amount || 0).toFixed(2)}</span>
+            <div class="bill-meta">${b.created_at} | ${b.payment_method || 'Cash'} | Items: ${(b.items || []).length}</div>
+        </div>`
+    ).join('');
+}
+
+function selectReturnBill(billId) {
+    selectedReturnBill = returnBillsCache.find(b => b.id === billId);
+    if (!selectedReturnBill) return;
+    const form = document.getElementById('returnForm');
+    form.style.display = 'block';
+    const items = selectedReturnBill.items || [];
+    document.getElementById('returnItemsList').innerHTML = items.map((item, i) =>
+        `<div style="display:flex;gap:12px;align-items:center;padding:8px;border-bottom:1px solid #eee;">
+            <input type="checkbox" id="retItem${i}" value="${i}">
+            <label for="retItem${i}" style="flex:1;cursor:pointer;">
+                ${escHtml(item.product || item.name)} — Qty: ${item.qty} ${item.unit || ''} — \u20b9${(item.total || item.price * item.qty || 0).toFixed(2)}
+            </label>
+            <input type="number" id="retQty${i}" value="${item.qty}" min="0.01" max="${item.qty}" step="1" style="width:80px;padding:4px 8px;border:1px solid #ddd;border-radius:6px;">
+        </div>`
+    ).join('');
+}
+
+async function submitReturn() {
+    if (!selectedReturnBill) return;
+    const items = selectedReturnBill.items || [];
+    const returnItems = [];
+    let returnAmount = 0;
+    items.forEach((item, i) => {
+        if (document.getElementById('retItem' + i).checked) {
+            const qty = parseFloat(document.getElementById('retQty' + i).value) || item.qty;
+            const unitPrice = item.price || (item.total / item.qty) || 0;
+            returnItems.push({
+                product_id: item.product_id,
+                product: item.product || item.name,
+                qty: qty,
+                unit: item.unit,
+                price: unitPrice,
+            });
+            returnAmount += qty * unitPrice;
+        }
+    });
+    if (returnItems.length === 0) { showToast('Select at least one item', 'error'); return; }
+    const reason = document.getElementById('returnReason').value;
+
+    try {
+        const res = await fetch('/api/returns/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                bill_number: selectedReturnBill.bill_number,
+                items: returnItems,
+                return_amount: returnAmount,
+                reason: reason,
+            }),
+        });
+        if (res.ok) {
+            showToast('Return processed! \u20b9' + returnAmount.toFixed(2) + ' refunded', 'success');
+            document.getElementById('returnForm').style.display = 'none';
+            document.getElementById('returnBillResults').innerHTML = '';
+            document.getElementById('returnBillSearch').value = '';
+            selectedReturnBill = null;
+        } else { showToast('Error processing return', 'error'); }
+    } catch(err) { showToast('Error: ' + err.message, 'error'); }
+}
+
+// ═══════════════════════════════════════════════════════
+//  CANCEL BILL
+// ═══════════════════════════════════════════════════════
+let cancelBillsCache = [];
+let selectedCancelBill = null;
+
+async function searchCancelBills() {
+    const q = document.getElementById('cancelBillSearch').value.trim();
+    if (q.length < 2) { document.getElementById('cancelBillResults').innerHTML = ''; return; }
+    try {
+        const res = await fetch('/api/bills/search?q=' + encodeURIComponent(q));
+        cancelBillsCache = (await res.json()).filter(b => b.status === 'active');
+        renderCancelBillResults();
+    } catch(err) {}
+}
+
+function renderCancelBillResults() {
+    const container = document.getElementById('cancelBillResults');
+    if (cancelBillsCache.length === 0) {
+        container.innerHTML = '<p style="color:#999;padding:8px;">No active bills found</p>';
+        return;
+    }
+    container.innerHTML = cancelBillsCache.slice(0, 10).map(b =>
+        `<div class="result-card" style="cursor:pointer;" onclick="selectCancelBill(${b.id})">
+            <span class="bill-no">${escHtml(b.bill_number)}</span> — ${escHtml(b.customer_name)}
+            <span style="float:right;font-weight:600;">\u20b9${(b.total_amount || 0).toFixed(2)}</span>
+            <div class="bill-meta">${b.created_at} | ${b.payment_method || 'Cash'}</div>
+        </div>`
+    ).join('');
+}
+
+function selectCancelBill(billId) {
+    selectedCancelBill = cancelBillsCache.find(b => b.id === billId);
+    if (!selectedCancelBill) return;
+    document.getElementById('cancelForm').style.display = 'block';
+    const items = (selectedCancelBill.items || []).map((item, i) =>
+        `<tr><td>${i+1}</td><td>${escHtml(item.product || item.name)}</td><td>${item.qty}</td><td>\u20b9${(item.total || 0).toFixed(2)}</td></tr>`
+    ).join('');
+    document.getElementById('cancelBillDetail').innerHTML = `
+        <div class="bill-no" style="font-size:1.1rem;">${escHtml(selectedCancelBill.bill_number)}</div>
+        <div class="bill-meta">Customer: ${escHtml(selectedCancelBill.customer_name)} | ${selectedCancelBill.created_at} | \u20b9${(selectedCancelBill.total_amount || 0).toFixed(2)}</div>
+        <table style="margin-top:10px;font-size:0.85rem;width:100%;">
+            <thead><tr><th>#</th><th>Product</th><th>Qty</th><th>Amount</th></tr></thead>
+            <tbody>${items}</tbody>
+        </table>`;
+}
+
+async function submitCancel() {
+    if (!selectedCancelBill) return;
+    const reason = document.getElementById('cancelReason').value.trim();
+    if (!reason) { showToast('Please enter a reason', 'error'); return; }
+    if (!confirm('Cancel bill ' + selectedCancelBill.bill_number + '? This will restore stock.')) return;
+
+    try {
+        const res = await fetch('/api/bills/' + selectedCancelBill.id + '/cancel', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ reason: reason }),
+        });
+        if (res.ok) {
+            showToast('Bill ' + selectedCancelBill.bill_number + ' cancelled', 'success');
+            document.getElementById('cancelForm').style.display = 'none';
+            document.getElementById('cancelBillResults').innerHTML = '';
+            document.getElementById('cancelBillSearch').value = '';
+            selectedCancelBill = null;
+        } else { showToast('Error cancelling bill', 'error'); }
+    } catch(err) { showToast('Error: ' + err.message, 'error'); }
+}
+
+// ═══════════════════════════════════════════════════════
+//  BILL SEARCH & REPRINT
+// ═══════════════════════════════════════════════════════
+let searchBillsCache = [];
+
+async function searchAllBills() {
+    const q = document.getElementById('billSearchQuery').value.trim();
+    const from = document.getElementById('billSearchFrom').value;
+    const to = document.getElementById('billSearchTo').value;
+    const type = document.getElementById('billSearchType').value;
+
+    let url = '/api/bills/search?';
+    if (q) url += 'q=' + encodeURIComponent(q) + '&';
+    if (from) url += 'from=' + from + '&';
+    if (to) url += 'to=' + to + '&';
+    if (type) url += 'type=' + type + '&';
+
+    try {
+        const res = await fetch(url);
+        searchBillsCache = await res.json();
+        renderSearchResults();
+    } catch(err) {}
+}
+
+function renderSearchResults() {
+    const container = document.getElementById('billSearchResults');
+    if (searchBillsCache.length === 0) {
+        container.innerHTML = '<div class="empty-bill"><h3>No bills found</h3><p>Try different search criteria</p></div>';
+        return;
+    }
+
+    const sorted = searchBillsCache.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+    container.innerHTML = sorted.slice(0, 50).map(b => {
+        const status = b.status === 'cancelled' ? '<span style="color:#ff4444;font-weight:600;">[CANCELLED]</span>' : '';
+        const items = (b.items || []).map((item, i) =>
+            `<tr><td>${i+1}</td><td>${escHtml(item.product || item.name)}</td><td>${item.qty}</td><td>${item.unit || ''}</td><td style="text-align:right;">\u20b9${(item.total || 0).toFixed(2)}</td></tr>`
+        ).join('');
+        return `<div class="result-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div>
+                    <span class="bill-no">${escHtml(b.bill_number)}</span> ${status}
+                    <span style="margin-left:10px;">${escHtml(b.customer_name)}</span>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;">
+                    <span style="font-weight:700;font-size:1.1rem;color:#11998e;">\u20b9${(b.total_amount || 0).toFixed(2)}</span>
+                    ${b.status !== 'cancelled' ? `<button class="btn btn-print btn-sm" onclick="reprintBill(${b.id})" style="padding:6px 12px;font-size:0.8rem;">🖨️ Reprint</button>` : ''}
+                </div>
+            </div>
+            <div class="bill-meta">${b.created_at} | ${b.payment_method || 'Cash'} | ${b.bill_type || 'sales'}</div>
+            <table style="margin-top:8px;">
+                <thead><tr><th>#</th><th>Product</th><th>Qty</th><th>Unit</th><th style="text-align:right;">Amount</th></tr></thead>
+                <tbody>${items}</tbody>
+            </table>
+        </div>`;
+    }).join('');
+}
+
+function reprintBill(billId) {
+    const bill = searchBillsCache.find(b => b.id === billId);
+    if (!bill) return;
+    // Temporarily set billItems for printing
+    const savedItems = billItems;
+    billItems = (bill.items || []).map(item => ({
+        product_id: item.product_id || 0,
+        product: item.product || item.name || '',
+        display_name: item.display_name || item.product || item.name || '',
+        qty: item.qty || 0,
+        unit: item.unit || 'piece',
+        price: item.price || 0,
+        total: item.total || 0,
+    }));
+    printReceipt(bill, {
+        customer_name: bill.customer_name,
+        subtotal: bill.subtotal || bill.total_amount,
+        discount: bill.discount || 0,
+        grand_total: bill.total_amount,
+        payment_method: bill.payment_method || 'Cash',
+    });
+    billItems = savedItems;
+}
+
+// ═══════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════
+renderBill();
+// Ensure search input gets focus on page load
+window.addEventListener('load', () => {
+    setTimeout(() => searchInput.focus(), 100);
+});
+</script>
+{% endblock %}

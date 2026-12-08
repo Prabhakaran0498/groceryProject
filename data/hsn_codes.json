@@ -1,0 +1,114 @@
+[
+  {
+    "id": 1,
+    "code": "1006",
+    "description": "Rice",
+    "gst_rate": 5,
+    "created_at": "2026-10-30 22:51:22"
+  },
+  {
+    "id": 2,
+    "code": "0713",
+    "description": "Dried pulses",
+    "gst_rate": 5,
+    "created_at": "2026-10-30 22:51:22"
+  },
+  {
+    "id": 3,
+    "code": "0910",
+    "description": "Spices",
+    "gst_rate": 5,
+    "created_at": "2026-10-30 22:51:22"
+  },
+  {
+    "id": 4,
+    "code": "1701",
+    "description": "Sugar",
+    "gst_rate": 5,
+    "created_at": "2026-10-30 22:51:22"
+  },
+  {
+    "id": 5,
+    "code": "1101",
+    "description": "Wheat flour",
+    "gst_rate": 0,
+    "created_at": "2026-10-30 22:51:22"
+  },
+  {
+    "id": 6,
+    "code": "0401",
+    "description": "Milk",
+    "gst_rate": 0,
+    "created_at": "2026-10-30 22:51:22"
+  },
+  {
+    "id": 7,
+    "code": "1704",
+    "description": "Sugar confectionery",
+    "gst_rate": 18,
+    "created_at": "2026-10-30 22:51:22"
+  },
+  {
+    "id": 8,
+    "code": "1905",
+    "description": "Bread/bakery",
+    "gst_rate": 5,
+    "created_at": "2026-10-30 22:51:22"
+  },
+  {
+    "id": 9,
+    "code": "2106",
+    "description": "Food preparations",
+    "gst_rate": 18,
+    "created_at": "2026-10-30 22:51:22"
+  },
+  {
+    "id": 10,
+    "code": "1517",
+    "description": "Cooking oil",
+    "gst_rate": 5,
+    "created_at": "2026-10-30 22:51:22"
+  },
+  {
+    "id": 11,
+    "code": "3401",
+    "description": "Soap",
+    "gst_rate": 18,
+    "created_at": "2026-10-30 22:51:22"
+  },
+  {
+    "id": 12,
+    "code": "3402",
+    "description": "Detergent",
+    "gst_rate": 18,
+    "created_at": "2026-10-30 22:51:22"
+  },
+  {
+    "id": 13,
+    "code": "4818",
+    "description": "Tissue/napkins",
+    "gst_rate": 18,
+    "created_at": "2026-10-30 22:51:22"
+  },
+  {
+    "id": 14,
+    "code": "2201",
+    "description": "Water",
+    "gst_rate": 18,
+    "created_at": "2026-10-30 22:51:22"
+  },
+  {
+    "id": 15,
+    "code": "2202",
+    "description": "Beverages",
+    "gst_rate": 28,
+    "created_at": "2026-10-30 22:51:22"
+  },
+  {
+    "id": 16,
+    "code": "8528",
+    "description": "Electronics",
+    "gst_rate": 18,
+    "created_at": "2026-10-30 22:51:22"
+  }
+]

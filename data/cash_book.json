@@ -1,0 +1,30 @@
+[
+  {
+    "id": 1,
+    "type": "bill_cancel",
+    "amount": -135.0,
+    "description": "Cancelled Bill BILL-00001: ",
+    "created_at": "2026-09-29 17:20:22"
+  },
+  {
+    "id": 2,
+    "type": "receipt",
+    "amount": 50,
+    "description": "Payment PMT-00001: Partial payment",
+    "created_at": "2026-10-30 22:01:09"
+  },
+  {
+    "id": 3,
+    "type": "receipt",
+    "amount": 500,
+    "description": "Payment PMT-00002: Partial payment via UPI",
+    "created_at": "2026-10-30 22:12:29"
+  },
+  {
+    "id": 4,
+    "type": "sale",
+    "amount": 500,
+    "description": "Bill BILL-00002 - Test Customer (Cash)",
+    "created_at": "2026-10-30 22:28:58"
+  }
+]

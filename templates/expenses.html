@@ -1,0 +1,380 @@
+{% extends "base.html" %}
+{% block title %}Expenses &mdash; QuickBill India{% endblock %}
+{% block header_title %}Expenses{% endblock %}
+
+{% block extra_head %}
+<style>
+/* ── Shared Page Styles ── */
+.page-header { margin-bottom: 24px; }
+.page-header h1 { font-size: 1.5rem; font-weight: 700; color: #1a1a1a; }
+.page-header p { font-size: 0.88rem; color: #999; margin-top: 4px; }
+
+/* ── Tabs ── */
+.tabs { display: flex; gap: 0; border-bottom: 2px solid #e0e0e0; margin-bottom: 24px; overflow-x: auto; }
+.tab-btn {
+    padding: 12px 24px; border: none; background: none; font-size: 0.92rem;
+    font-weight: 600; color: #999; cursor: pointer; position: relative;
+    white-space: nowrap; transition: color 0.2s;
+    border-bottom: 2px solid transparent; margin-bottom: -2px;
+}
+.tab-btn:hover { color: #11998e; background: #f0faf8; }
+.tab-btn.active { color: #11998e; border-bottom-color: #11998e; background: #f0faf8; }
+.tab-btn.active::after { display: none; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ── Cards & Forms ── */
+.card {
+    background: #fff; border-radius: 10px; padding: 24px;
+    border: 1px solid #eee; margin-bottom: 20px;
+}
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.form-group { display: flex; flex-direction: column; }
+.form-group label { font-size: 0.72rem; font-weight: 600; color: #999; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.3px; }
+.form-group input, .form-group select, .form-group textarea {
+    padding: 8px 12px; border: 1px solid #e0e0e0; border-radius: 6px;
+    font-size: 0.85rem; outline: none; transition: border-color 0.2s;
+    background: #fff; font-family: inherit;
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    border-color: #11998e;
+}
+.btn {
+    padding: 10px 24px; border: none; border-radius: 6px; font-size: 0.9rem;
+    font-weight: 600; cursor: pointer; transition: opacity 0.15s;
+    display: inline-flex; align-items: center; gap: 6px;
+}
+.btn:hover { opacity: 0.85; }
+.btn-primary { background: #11998e; color: #fff; }
+.btn-sm { padding: 6px 14px; font-size: 0.8rem; border-radius: 6px; }
+.btn-delete { background: #ffebee; color: #c62828; }
+.btn-delete:hover { background: #ffcdd2; opacity: 1; }
+.btn-cancel { background: #f5f5f5; color: #666; }
+.btn-export { background: #e3f2fd; color: #1565c0; }
+.btn-export:hover { background: #bbdefb; opacity: 1; }
+
+/* ── Tables ── */
+.table-wrapper { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+thead th {
+    background: #fafafa; padding: 12px 14px;
+    text-align: left; font-size: 0.72rem; font-weight: 600; color: #999;
+    text-transform: uppercase; letter-spacing: 0.3px;
+    border-bottom: 1px solid #eee; white-space: nowrap;
+}
+tbody td { padding: 11px 14px; border-bottom: 1px solid #f5f5f5; color: #1a1a1a; }
+tbody tr:nth-child(even) { background: #fafafa; }
+tbody tr:hover { background: #f0faf8; }
+
+/* ── Search & Filters ── */
+.filter-bar {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;
+}
+.filter-bar input, .filter-bar select {
+    padding: 8px 12px; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 0.85rem;
+    outline: none; transition: border-color 0.2s;
+}
+.filter-bar input:focus, .filter-bar select:focus { border-color: #11998e; }
+.filter-bar input { min-width: 220px; }
+
+/* ── Period Buttons ── */
+.period-btns { display: flex; gap: 4px; }
+.period-btn {
+    padding: 8px 16px; border: 1px solid #e0e0e0; background: #fff; border-radius: 6px;
+    font-size: 0.82rem; font-weight: 600; color: #666; cursor: pointer; transition: all 0.2s;
+}
+.period-btn:hover { border-color: #11998e; color: #11998e; }
+.period-btn.active { background: #11998e; color: #fff; border-color: #11998e; }
+
+/* ── Total Footer ── */
+.total-footer {
+    display: flex; justify-content: flex-end; align-items: center; gap: 16px;
+    padding: 16px 14px; background: #fafafa;
+    border-top: 1px solid #eee; border-radius: 0 0 10px 10px; margin-top: -1px;
+}
+.total-footer .total-label { font-size: 0.92rem; font-weight: 700; color: #1a1a1a; }
+.total-footer .total-amount { font-size: 1.2rem; font-weight: 800; color: #11998e; }
+
+/* ── Category Badge ── */
+.cat-badge {
+    display: inline-block; padding: 3px 10px; border-radius: 10px; font-size: 0.75rem;
+    font-weight: 600; background: #e8f5e9; color: #2e7d32;
+}
+
+/* ── Toast ── */
+.toast-container { position: fixed; top: 80px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+.toast {
+    padding: 14px 22px; border-radius: 8px; font-size: 0.88rem; font-weight: 500;
+    color: #fff; animation: toastIn 0.35s ease;
+    min-width: 280px; display: flex; align-items: center; gap: 10px;
+}
+.toast.success { background: #11998e; }
+.toast.error { background: #dc3545; }
+@keyframes toastIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes toastOut { from { opacity: 1; } to { opacity: 0; transform: translateX(40px); } }
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .filter-bar { flex-direction: column; align-items: stretch; }
+    .filter-bar input { min-width: 100%; }
+    .period-btns { flex-wrap: wrap; }
+    .tab-btn { padding: 10px 14px; font-size: 0.82rem; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>💸 Expenses</h1>
+    <p>Track and manage your business expenses</p>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Tabs -->
+<div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('add')">➕ Add Expense</button>
+    <button class="tab-btn" onclick="switchTab('view')">📋 View Expenses</button>
+</div>
+
+<!-- ═══════ TAB 1: Add Expense ═══════ -->
+<div class="tab-panel active" id="tab-add">
+    <div class="card">
+        <h3 style="margin-bottom: 18px; color: #1a1a1a;">Record New Expense</h3>
+        <form id="addExpenseForm" onsubmit="addExpense(event)">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="expTitle">Title *</label>
+                    <input type="text" id="expTitle" name="title" required placeholder="e.g. Electricity bill, Rent">
+                </div>
+                <div class="form-group">
+                    <label for="expAmount">Amount (₹) *</label>
+                    <input type="number" id="expAmount" name="amount" required min="0.01" step="0.01" placeholder="0.00">
+                </div>
+                <div class="form-group">
+                    <label for="expCategory">Category *</label>
+                    <select id="expCategory" name="category" required>
+                        <option value="">-- Select Category --</option>
+                        {% for cat in expense_categories %}
+                        <option value="{{ cat }}">{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <label for="expNote">Note</label>
+                    <textarea id="expNote" name="note" rows="2" placeholder="Optional details about this expense"></textarea>
+                </div>
+            </div>
+            <div style="margin-top: 20px; display: flex; gap: 12px;">
+                <button type="submit" class="btn btn-primary">💾 Save Expense</button>
+                <button type="reset" class="btn btn-cancel">Clear</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ═══════ TAB 2: View Expenses ═══════ -->
+<div class="tab-panel" id="tab-view">
+    <div class="card">
+        <div class="filter-bar">
+            <input type="text" id="expSearch" placeholder="🔍 Search expenses..." oninput="filterExpenses()">
+            <select id="expCatFilter" onchange="filterExpenses()">
+                <option value="">All Categories</option>
+                {% for cat in expense_categories %}
+                <option value="{{ cat }}">{{ cat }}</option>
+                {% endfor %}
+            </select>
+            <div class="period-btns">
+                <button class="period-btn active" onclick="setPeriod('all', this)">All</button>
+                <button class="period-btn" onclick="setPeriod('today', this)">Today</button>
+                <button class="period-btn" onclick="setPeriod('week', this)">Week</button>
+                <button class="period-btn" onclick="setPeriod('month', this)">Month</button>
+            </div>
+            <button class="btn btn-sm btn-export" onclick="exportCSV()">📥 Export CSV</button>
+            <button class="btn btn-sm btn-export no-print" onclick="window.print()">🖨️ Print</button>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Amount</th>
+                        <th>Category</th>
+                        <th>Note</th>
+                        <th>Date</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="expTableBody">
+                    {% for exp in expenses %}
+                    <tr class="exp-row" data-id="{{ exp.id }}"
+                        data-cat="{{ exp.category }}"
+                        data-date="{{ exp.created_at }}"
+                        data-amount="{{ exp.amount }}">
+                        <td class="exp-title">{{ exp.title }}</td>
+                        <td style="font-weight: 600;">₹{{ '{:,.2f}'.format(exp.amount) }}</td>
+                        <td><span class="cat-badge">{{ exp.category }}</span></td>
+                        <td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ exp.note or '' }}">{{ exp.note or '—' }}</td>
+                        <td>{{ exp.created_at }}</td>
+                        <td>
+                            <button class="btn btn-sm btn-delete" onclick="deleteExpense('{{ exp.id }}', '{{ exp.title }}')">🗑️</button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% if not expenses %}
+                    <tr id="emptyRow"><td colspan="6" style="text-align: center; padding: 40px; color: #aaa;">No expenses recorded yet</td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="total-footer">
+            <span class="total-label">Total:</span>
+            <span class="total-amount" id="expTotal">₹0.00</span>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+/* ── Toast ── */
+function showToast(message, type = 'success') {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = 'toast ' + type;
+    toast.innerHTML = (type === 'success' ? '✅' : '❌') + ' ' + message;
+    container.appendChild(toast);
+    setTimeout(() => { toast.style.animation = 'toastOut 0.3s ease forwards'; setTimeout(() => toast.remove(), 300); }, 3500);
+}
+
+/* ── Tab Switching ── */
+const tabNames = ['add', 'view'];
+function switchTab(name) {
+    document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === tabNames.indexOf(name)));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    if (name === 'view') updateTotal();
+}
+
+/* ── Add Expense ── */
+function addExpense(e) {
+    e.preventDefault();
+    const form = document.getElementById('addExpenseForm');
+    const data = Object.fromEntries(new FormData(form));
+    data.amount = parseFloat(data.amount);
+    fetch('/api/expenses/add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (res.id || res.success) {
+            showToast('Expense recorded!');
+            form.reset();
+            setTimeout(() => location.reload(), 800);
+        } else {
+            showToast(res.message || 'Failed to add expense', 'error');
+        }
+    })
+    .catch(() => showToast('Network error', 'error'));
+}
+
+/* ── Filtering ── */
+let currentPeriod = 'all';
+
+function setPeriod(period, btn) {
+    currentPeriod = period;
+    document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    filterExpenses();
+}
+
+function isInPeriod(dateStr) {
+    if (currentPeriod === 'all') return true;
+    const d = new Date(dateStr);
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (currentPeriod === 'today') return d >= today;
+    if (currentPeriod === 'week') {
+        const weekAgo = new Date(today);
+        weekAgo.setDate(weekAgo.getDate() - 7);
+        return d >= weekAgo;
+    }
+    if (currentPeriod === 'month') {
+        const monthAgo = new Date(today);
+        monthAgo.setMonth(monthAgo.getMonth() - 1);
+        return d >= monthAgo;
+    }
+    return true;
+}
+
+function filterExpenses() {
+    const q = document.getElementById('expSearch').value.toLowerCase();
+    const cat = document.getElementById('expCatFilter').value;
+    const rows = document.querySelectorAll('.exp-row');
+    rows.forEach(row => {
+        const matchText = row.textContent.toLowerCase().includes(q);
+        const matchCat = !cat || row.dataset.cat === cat;
+        const matchPeriod = isInPeriod(row.dataset.date);
+        row.style.display = (matchText && matchCat && matchPeriod) ? '' : 'none';
+    });
+    updateTotal();
+}
+
+function updateTotal() {
+    let total = 0;
+    document.querySelectorAll('.exp-row').forEach(row => {
+        if (row.style.display !== 'none') total += parseFloat(row.dataset.amount || 0);
+    });
+    document.getElementById('expTotal').textContent = '₹' + total.toLocaleString('en-IN', { minimumFractionDigits: 2 });
+}
+
+/* ── Delete ── */
+function deleteExpense(id, title) {
+    if (!confirm('Delete expense "' + title + '"?')) return;
+    fetch('/api/expenses/' + id, { method: 'DELETE' })
+    .then(r => r.json())
+    .then(res => {
+        if (res.ok || res.success) {
+            showToast('Expense deleted');
+            const row = document.querySelector('.exp-row[data-id="' + id + '"]');
+            if (row) row.remove();
+            updateTotal();
+        } else {
+            showToast(res.message || 'Delete failed', 'error');
+        }
+    })
+    .catch(() => showToast('Network error', 'error'));
+}
+
+/* ── CSV Export ── */
+function exportCSV() {
+    const rows = document.querySelectorAll('.exp-row');
+    let csv = 'Title,Amount,Category,Note,Date\n';
+    rows.forEach(row => {
+        if (row.style.display === 'none') return;
+        const cells = row.querySelectorAll('td');
+        const title = cells[0].textContent.trim().replace(/"/g, '""');
+        const amount = row.dataset.amount;
+        const category = row.dataset.cat;
+        const note = cells[3].textContent.trim().replace(/"/g, '""');
+        const date = cells[4].textContent.trim();
+        csv += '"' + title + '",' + amount + ',"' + category + '","' + note + '","' + date + '"\n';
+    });
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'expenses_' + new Date().toISOString().slice(0,10) + '.csv';
+    a.click(); URL.revokeObjectURL(url);
+    showToast('CSV exported!');
+}
+
+/* Init total */
+document.addEventListener('DOMContentLoaded', updateTotal);
+</script>
+{% endblock %}

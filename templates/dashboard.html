@@ -1,0 +1,299 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — QuickBill India{% endblock %}
+{% block header_title %}Dashboard{% endblock %}
+
+{% block extra_head %}
+<style>
+    .dash-wrap { max-width: 1100px; }
+
+    /* ── Page Title ── */
+    .page-title {
+        display: flex; align-items: baseline; justify-content: space-between;
+        margin-bottom: 24px;
+    }
+    .page-title h1 { font-size: 1.35rem; font-weight: 700; color: #1a1a1a; }
+    .page-title .date-badge {
+        font-size: 0.78rem; color: #888; font-weight: 500;
+        background: #fff; padding: 5px 12px; border-radius: 6px;
+        border: 1px solid #eee;
+    }
+
+    /* ── KPI Grid ── */
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 14px; margin-bottom: 24px;
+    }
+    .kpi-card {
+        background: #fff; border-radius: 10px; padding: 18px 16px;
+        border: 1px solid #eee; transition: box-shadow 0.15s;
+    }
+    .kpi-card:hover { box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+    .kpi-label { font-size: 0.72rem; color: #999; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 6px; }
+    .kpi-value { font-size: 1.4rem; font-weight: 700; color: #1a1a1a; }
+    .kpi-card { box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+    .kpi-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.07); }
+    .kpi-value.green { color: #11998e; }
+    .kpi-value.red { color: #dc3545; }
+    .kpi-value.blue { color: #2563eb; }
+    .kpi-value.orange { color: #d97706; }
+    .kpi-value.purple { color: #7c3aed; }
+
+    /* ── Alerts ── */
+    .alerts-row { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+    .alert-chip {
+        display: flex; align-items: center; gap: 8px;
+        padding: 10px 16px; border-radius: 8px; font-size: 0.82rem;
+        font-weight: 500; border: 1px solid; flex: 1; min-width: 180px;
+    }
+    .alert-chip.warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+    .alert-chip.danger { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+    .alert-chip.info { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+    .alert-chip strong { font-weight: 700; }
+
+    /* ── Table Card ── */
+    .table-card {
+        background: #fff; border-radius: 10px; border: 1px solid #eee; overflow: hidden;
+    }
+    .table-card-header {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 14px 18px; border-bottom: 1px solid #f0f0f0;
+    }
+    .table-card-header h2 { font-size: 0.95rem; font-weight: 600; color: #1a1a1a; }
+    .table-card-header a {
+        font-size: 0.78rem; color: #11998e; text-decoration: none; font-weight: 500;
+    }
+    .table-card-header a:hover { text-decoration: underline; }
+
+    table.clean-table { width: 100%; border-collapse: collapse; }
+    table.clean-table th {
+        padding: 10px 18px; text-align: left; font-size: 0.72rem;
+        font-weight: 600; color: #999; text-transform: uppercase;
+        letter-spacing: 0.3px; border-bottom: 1px solid #f0f0f0;
+        background: #fafafa;
+    }
+    table.clean-table td {
+        padding: 10px 18px; font-size: 0.85rem; color: #444;
+        border-bottom: 1px solid #f5f5f5;
+    }
+    table.clean-table tr:last-child td { border-bottom: none; }
+    table.clean-table tr:hover { background: #fafafa; }
+
+    .badge {
+        display: inline-block; padding: 2px 8px; border-radius: 4px;
+        font-size: 0.7rem; font-weight: 600;
+    }
+    .badge-cash { background: #f0fdf4; color: #166534; }
+    .badge-upi { background: #eff6ff; color: #1e40af; }
+    .badge-card { background: #faf5ff; color: #7c3aed; }
+    .badge-credit { background: #fff3e0; color: #e65100; }
+    .badge-net-banking, .badge-netbanking, .badge-net_banking { background: #e0f2f1; color: #00695c; }
+    .amount-col { font-weight: 600; color: #1a1a1a; font-variant-numeric: tabular-nums; }
+
+    .empty-state {
+        text-align: center; padding: 40px 20px; color: #bbb; font-size: 0.88rem;
+    }
+
+    /* ── Section Title ── */
+    .section-title {
+        font-size: 0.95rem; font-weight: 700; color: #1a1a1a;
+        margin: 28px 0 14px; padding-bottom: 8px; border-bottom: 1px solid #f0f0f0;
+    }
+
+    /* ── Quick Actions ── */
+    .quick-actions {
+        display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 24px;
+    }
+    .quick-btn {
+        padding: 10px 18px; border-radius: 8px; font-size: 0.82rem;
+        font-weight: 600; text-decoration: none; display: inline-flex;
+        align-items: center; gap: 6px; border: 1px solid #eee;
+        background: #fff; color: #444; transition: all 0.15s;
+    }
+    .quick-btn:hover { background: #f0faf8; border-color: #11998e; color: #11998e; }
+
+    /* ── Aging Bar ── */
+    .aging-bar {
+        display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px;
+        margin-bottom: 24px;
+    }
+    .aging-bucket {
+        background: #fff; border-radius: 8px; padding: 14px; text-align: center;
+        border: 1px solid #eee;
+    }
+    .aging-bucket .ab-label { font-size: 0.68rem; color: #999; font-weight: 600; text-transform: uppercase; margin-bottom: 4px; }
+    .aging-bucket .ab-value { font-size: 1.1rem; font-weight: 700; }
+    .aging-bucket.current .ab-value { color: #11998e; }
+    .aging-bucket.warn .ab-value { color: #d97706; }
+    .aging-bucket.danger .ab-value { color: #dc3545; }
+
+    /* ── Two-col layout ── */
+    .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 24px; }
+
+    @media (max-width: 768px) {
+        .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        .kpi-card { padding: 14px 12px; }
+        .kpi-value { font-size: 1.15rem; }
+        .alerts-row { flex-direction: column; }
+        .aging-bar { grid-template-columns: repeat(3, 1fr); }
+        .dash-grid { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dash-wrap">
+
+<div class="page-title">
+    <h1>Dashboard</h1>
+    <div class="date-badge">{{ today_date if today_date else "Today" }}</div>
+</div>
+
+<!-- Quick Actions -->
+<div class="quick-actions">
+    <a href="/billing" class="quick-btn">🧾 New Bill</a>
+    <a href="/quotations" class="quick-btn">📝 Create Quotation</a>
+    <a href="/invoices" class="quick-btn">📄 Create Invoice</a>
+    <a href="/expenses" class="quick-btn">💸 Add Expense</a>
+    <a href="/inventory" class="quick-btn">📦 Add Product</a>
+    <a href="/reports" class="quick-btn">📈 Reports</a>
+</div>
+
+<!-- Today's KPIs -->
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-label">Today's Sales</div>
+        <div class="kpi-value green">₹{{ "%.2f"|format(today_sales) if today_sales else "0.00" }}</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Bills Today</div>
+        <div class="kpi-value purple">{{ today_bills if today_bills else 0 }}</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Today's Profit</div>
+        <div class="kpi-value green">₹{{ "%.2f"|format(today_profit) if today_profit else "0.00" }}</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Today's Expenses</div>
+        <div class="kpi-value orange">₹{{ "%.2f"|format(today_expenses) if today_expenses else "0.00" }}</div>
+    </div>
+</div>
+
+<!-- Financial Overview KPIs -->
+<div class="section-title">Financial Overview</div>
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-label">Total Invoiced</div>
+        <div class="kpi-value blue">₹{{ "%.2f"|format(total_invoiced) if total_invoiced else "0.00" }}</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Received</div>
+        <div class="kpi-value green">₹{{ "%.2f"|format(total_received) if total_received else "0.00" }}</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Outstanding</div>
+        <div class="kpi-value orange">₹{{ "%.2f"|format(total_outstanding) if total_outstanding else "0.00" }}</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Overdue</div>
+        <div class="kpi-value red">₹{{ "%.2f"|format(total_overdue) if total_overdue else "0.00" }}</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Cash Position</div>
+        <div class="kpi-value green">₹{{ "%.2f"|format(cash_position) if cash_position else "0.00" }}</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Pending Credits</div>
+        <div class="kpi-value red">₹{{ "%.2f"|format(pending_credit) if pending_credit else "0.00" }}</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Open Quotations</div>
+        <div class="kpi-value purple">{{ open_quotes if open_quotes else 0 }}</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Products</div>
+        <div class="kpi-value blue">{{ product_count if product_count else 0 }}</div>
+    </div>
+</div>
+
+<!-- Aging Summary -->
+{% if aging %}
+<div class="section-title">Receivables Aging</div>
+<div class="aging-bar">
+    <div class="aging-bucket current">
+        <div class="ab-label">Current</div>
+        <div class="ab-value">₹{{ "%.0f"|format(aging.current) }}</div>
+    </div>
+    <div class="aging-bucket warn">
+        <div class="ab-label">1-30 Days</div>
+        <div class="ab-value">₹{{ "%.0f"|format(aging.get('1_30', 0)) }}</div>
+    </div>
+    <div class="aging-bucket warn">
+        <div class="ab-label">31-60 Days</div>
+        <div class="ab-value">₹{{ "%.0f"|format(aging.get('31_60', 0)) }}</div>
+    </div>
+    <div class="aging-bucket danger">
+        <div class="ab-label">61-90 Days</div>
+        <div class="ab-value">₹{{ "%.0f"|format(aging.get('61_90', 0)) }}</div>
+    </div>
+    <div class="aging-bucket danger">
+        <div class="ab-label">90+ Days</div>
+        <div class="ab-value">₹{{ "%.0f"|format(aging.get('over_90', 0)) }}</div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Alerts -->
+<div class="alerts-row">
+    {% if low_stock_count and low_stock_count > 0 %}
+    <div class="alert-chip warn"><strong>{{ low_stock_count }}</strong> products low on stock</div>
+    {% endif %}
+    {% if overdue_count and overdue_count > 0 %}
+    <div class="alert-chip danger"><strong>{{ overdue_count }}</strong> overdue invoices</div>
+    {% endif %}
+    {% if pending_credit and pending_credit > 0 %}
+    <div class="alert-chip danger"><strong>₹{{ "%.0f"|format(pending_credit) }}</strong> pending credit</div>
+    {% endif %}
+    {% if held_count and held_count > 0 %}
+    <div class="alert-chip info"><strong>{{ held_count }}</strong> bills on hold</div>
+    {% endif %}
+    {% if not (low_stock_count and low_stock_count > 0) and not (pending_credit and pending_credit > 0) and not (held_count and held_count > 0) and not (overdue_count and overdue_count > 0) %}
+    <div class="alert-chip info">All clear — no alerts</div>
+    {% endif %}
+</div>
+
+<div class="table-card">
+    <div class="table-card-header">
+        <h2>Recent Bills</h2>
+        <a href="/billing">View all</a>
+    </div>
+    {% if recent_bills and recent_bills|length > 0 %}
+    <div style="overflow-x:auto;">
+    <table class="clean-table">
+        <thead><tr>
+            <th>Bill No</th><th>Customer</th><th>Amount</th><th>Payment</th><th>Date</th>
+        </tr></thead>
+        <tbody>
+        {% for bill in recent_bills[:10] %}
+        <tr>
+            <td><strong>{{ bill.bill_number or bill.id }}</strong></td>
+            <td>{{ bill.customer_name or 'Walk-in' }}</td>
+            <td class="amount-col">₹{{ "%.2f"|format(bill.total_amount or bill.grand_total or 0) }}</td>
+            <td>
+                {% set m = (bill.payment_method or 'Cash')|lower %}
+                {% set m_class = m|replace(' ', '-')|replace('_', '-') %}
+                <span class="badge badge-{{ m_class }}">{{ m|capitalize }}</span>
+            </td>
+            <td style="color:#888;">{{ bill.created_at or '-' }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    {% else %}
+    <div class="empty-state">No bills yet. Start billing to see transactions here.</div>
+    {% endif %}
+</div>
+
+</div>
+{% endblock %}

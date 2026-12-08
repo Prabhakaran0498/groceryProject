@@ -1,0 +1,1218 @@
+{% extends "base.html" %}
+{% block title %}Accounting &mdash; QuickBill India{% endblock %}
+{% block header_title %}Accounting{% endblock %}
+
+{% block extra_head %}
+<style>
+.page-header { margin-bottom: 24px; }
+.page-header h1 { font-size: 1.5rem; font-weight: 700; color: #1a1a1a; font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif; }
+.page-header p { font-size: 0.88rem; color: #777; margin-top: 4px; }
+.tabs { display: flex; gap: 0; border-bottom: 2px solid #e0e0e0; margin-bottom: 24px; overflow-x: auto; }
+.tab-btn { padding: 12px 24px; border: none; background: none; font-size: 0.92rem; font-weight: 600; color: #888; cursor: pointer; position: relative; white-space: nowrap; transition: color 0.2s; border-bottom: 2px solid transparent; margin-bottom: -2px; }
+.tab-btn:hover { color: #11998e; }
+.tab-btn.active { color: #11998e; background: #f0faf8; border-bottom-color: #11998e; }
+.tab-btn.active::after { content: ''; position: absolute; bottom: -2px; left: 0; right: 0; height: 2px; background: #11998e; border-radius: 2px 2px 0 0; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+.card { background: #fff; border-radius: 10px; padding: 24px; border: 1px solid #eee; margin-bottom: 20px; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.form-group { display: flex; flex-direction: column; }
+.form-group label { font-size: 0.72rem; font-weight: 600; color: #999; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.3px; }
+.form-group input, .form-group select, .form-group textarea { padding: 8px 12px; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 0.85rem; outline: none; transition: border-color 0.2s; background: #fafafa; font-family: inherit; }
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #11998e; background: #fff; }
+.btn { padding: 10px 24px; border: none; border-radius: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: opacity 0.15s; display: inline-flex; align-items: center; gap: 6px; }
+.btn-primary { background: #11998e; color: #fff; }
+.btn-primary:hover { opacity: 0.85; }
+.btn-sm { padding: 6px 14px; font-size: 0.8rem; border-radius: 6px; }
+.btn-delete { background: #ffebee; color: #dc3545; }
+.btn-delete:hover { background: #ffcdd2; }
+.btn-cancel { background: #f5f5f5; color: #666; }
+.btn-export { background: #e3f2fd; color: #1565c0; }
+.btn-export:hover { background: #bbdefb; }
+.btn-add-item { background: #e8f5e9; color: #2e7d32; }
+.btn-add-item:hover { background: #c8e6c9; }
+.btn-secondary { background: #fff3e0; color: #e65100; }
+.btn-secondary:hover { background: #ffe0b2; }
+.btn-send { background: #e3f2fd; color: #1565c0; }
+.btn-send:hover { background: #bbdefb; }
+.btn-print { background: #f3e5f5; color: #7b1fa2; }
+.btn-print:hover { background: #e1bee7; }
+.btn-remind { background: #fff8e1; color: #f57f17; }
+.btn-remind:hover { background: #fff9c4; }
+.btn-draft { background: #fafafa; color: #555; border: 1px solid #e0e0e0; }
+.btn-draft:hover { background: #f0f0f0; }
+.btn-void { background: #ffebee; color: #c62828; }
+.btn-void:hover { background: #ffcdd2; }
+.btn-pause { background: #fff3e0; color: #e65100; }
+.btn-pause:hover { background: #ffe0b2; }
+.btn-process { background: #e8f5e9; color: #2e7d32; }
+.btn-process:hover { background: #c8e6c9; }
+.table-wrapper { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+thead th { background: #fafafa; padding: 12px 14px; text-align: left; font-size: 0.72rem; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: 0.3px; border-bottom: 1px solid #eee; white-space: nowrap; }
+tbody td { padding: 11px 14px; border-bottom: 1px solid #f5f5f5; color: #444; }
+tbody tr:hover { background: #fafafa; }
+tfoot td { padding: 12px 14px; font-weight: 700; border-top: 2px solid #e0e0e0; background: #fafafa; }
+.item-rows { margin: 16px 0; }
+.item-row { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid #f5f5f5; }
+.item-row input, .item-row select { padding: 8px 12px; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 0.85rem; outline: none; }
+.item-row input:focus, .item-row select:focus { border-color: #11998e; }
+.item-row-header { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 10px; padding: 8px 0; font-weight: 600; font-size: 0.72rem; color: #999; text-transform: uppercase; letter-spacing: 0.3px; }
+.je-line-row { display: grid; grid-template-columns: 2fr 1fr 1fr 2fr auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid #f5f5f5; }
+.je-line-row input, .je-line-row select { padding: 8px 12px; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 0.85rem; outline: none; }
+.je-line-row input:focus, .je-line-row select:focus { border-color: #11998e; }
+.je-line-header { display: grid; grid-template-columns: 2fr 1fr 1fr 2fr auto; gap: 10px; padding: 8px 0; font-weight: 600; font-size: 0.72rem; color: #999; text-transform: uppercase; letter-spacing: 0.3px; }
+.remove-item { background: none; border: none; color: #dc3545; font-size: 1.1rem; cursor: pointer; padding: 4px 8px; }
+.running-total { display: flex; align-items: center; gap: 12px; padding: 14px 18px; background: #fafafa; border: 1px solid #eee; border-radius: 10px; margin: 16px 0; }
+.running-total .rt-label { font-weight: 600; color: #555; }
+.running-total .rt-value { font-size: 1.3rem; font-weight: 800; color: #11998e; }
+.totals-breakdown { display: flex; flex-direction: column; gap: 6px; margin-left: auto; font-size: 0.85rem; color: #555; }
+.totals-breakdown .tbd-row { display: flex; justify-content: space-between; gap: 24px; }
+.totals-breakdown .tbd-row strong { color: #11998e; }
+.status-badge { display: inline-block; padding: 3px 10px; border-radius: 10px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
+.status-draft { background: #e0e0e0; color: #555; }
+.status-posted { background: #e8f5e9; color: #2e7d32; }
+.status-void { background: #ffebee; color: #c62828; text-decoration: line-through; }
+.status-active { background: #e8f5e9; color: #2e7d32; }
+.status-paused { background: #fff3e0; color: #e65100; }
+.status-completed { background: #e3f2fd; color: #1565c0; }
+.status-pending { background: #fff3e0; color: #e65100; }
+.status-reconciled { background: #e8f5e9; color: #2e7d32; }
+.type-badge { display: inline-block; padding: 3px 10px; border-radius: 10px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
+.type-asset { background: #e3f2fd; color: #2563eb; }
+.type-liability { background: #ffebee; color: #dc3545; }
+.type-equity { background: #f3e5f5; color: #7c3aed; }
+.type-income { background: #e8f5e9; color: #2e7d32; }
+.type-expense { background: #fff3e0; color: #d97706; }
+.type-manual { background: #e3f2fd; color: #1565c0; }
+.type-auto { background: #f3e5f5; color: #7b1fa2; }
+.type-deposit { background: #e8f5e9; color: #2e7d32; }
+.type-withdrawal { background: #ffebee; color: #c62828; }
+.kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 20px; }
+.kpi-card { background: #fff; border-radius: 10px; padding: 18px 20px; border: 1px solid #eee; text-align: center; }
+.kpi-card .kpi-label { font-size: 0.72rem; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 6px; }
+.kpi-card .kpi-value { font-size: 1.35rem; font-weight: 800; color: #1a1a1a; }
+.kpi-card.kpi-green .kpi-value { color: #2e7d32; }
+.kpi-card.kpi-orange .kpi-value { color: #e65100; }
+.kpi-card.kpi-red .kpi-value { color: #c62828; }
+.kpi-card.kpi-teal .kpi-value { color: #11998e; }
+.kpi-card.kpi-blue .kpi-value { color: #2563eb; }
+.kpi-card.kpi-purple .kpi-value { color: #7c3aed; }
+.filter-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.filter-bar input, .filter-bar select { padding: 8px 12px; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 0.85rem; outline: none; transition: border-color 0.2s; }
+.filter-bar input:focus, .filter-bar select:focus { border-color: #11998e; }
+.filter-bar input { min-width: 220px; }
+.detail-toggle { cursor: pointer; color: #11998e; font-weight: 600; text-decoration: underline; }
+.detail-panel { display: none; padding: 16px; background: #fafafa; border-radius: 8px; margin: 8px 0; border-left: 4px solid #11998e; }
+.detail-panel.open { display: block; }
+.detail-panel h4 { font-size: 0.88rem; color: #1a1a1a; margin-bottom: 10px; }
+.detail-panel table { font-size: 0.82rem; }
+.detail-panel table th { padding: 8px 10px; font-size: 0.72rem; }
+.detail-panel table td { padding: 8px 10px; }
+.inline-form { display: none; padding: 16px; background: #fafafa; border: 1px solid #eee; border-radius: 10px; margin-bottom: 16px; }
+.inline-form.open { display: block; }
+.section-header { padding: 10px 14px; background: #f0faf8; border-left: 4px solid #11998e; font-weight: 700; font-size: 0.85rem; color: #1a1a1a; margin: 16px 0 8px; border-radius: 0 6px 6px 0; }
+.quick-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.quick-btn { padding: 5px 12px; border: 1px solid #e0e0e0; border-radius: 6px; background: #fff; font-size: 0.78rem; font-weight: 600; color: #555; cursor: pointer; transition: all 0.15s; }
+.quick-btn:hover, .quick-btn.active { background: #11998e; color: #fff; border-color: #11998e; }
+.summary-card { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; padding: 18px 20px; background: #fff; border: 1px solid #eee; border-radius: 10px; margin-bottom: 20px; }
+.summary-item { text-align: center; }
+.summary-item .si-label { font-size: 0.72rem; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 4px; }
+.summary-item .si-value { font-size: 1.2rem; font-weight: 800; color: #1a1a1a; }
+.summary-item .si-value.green { color: #2e7d32; }
+.summary-item .si-value.red { color: #c62828; }
+.summary-item .si-value.teal { color: #11998e; }
+.summary-item .si-value.orange { color: #e65100; }
+.rec-row { display: flex; align-items: center; gap: 12px; }
+.rec-check { width: 18px; height: 18px; accent-color: #11998e; cursor: pointer; }
+.toast-container { position: fixed; top: 80px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+.toast { padding: 14px 22px; border-radius: 8px; font-size: 0.88rem; font-weight: 500; color: #fff; animation: toastIn 0.35s ease; min-width: 280px; display: flex; align-items: center; gap: 10px; }
+.toast.success { background: #11998e; }
+.toast.error { background: #dc3545; }
+@keyframes toastIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes toastOut { from { opacity: 1; } to { opacity: 0; transform: translateX(40px); } }
+.empty-state { text-align: center; padding: 40px; color: #aaa; }
+.ri-item-row { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid #f5f5f5; }
+.ri-item-row input { padding: 8px 12px; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 0.85rem; outline: none; }
+.ri-item-row input:focus { border-color: #11998e; }
+@media (max-width: 768px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .filter-bar { flex-direction: column; align-items: stretch; }
+    .filter-bar input { min-width: 100%; }
+    .item-row, .je-line-row, .ri-item-row { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .item-row-header, .je-line-header { display: none; }
+    .tab-btn { padding: 10px 12px; font-size: 0.78rem; }
+    .kpi-row { grid-template-columns: 1fr 1fr; }
+    .summary-card { grid-template-columns: 1fr 1fr; }
+    .quick-btns { flex-direction: column; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>📊 Accounting</h1>
+    <p>Double-entry accounting, ledger, bank reconciliation &amp; recurring billing</p>
+</div>
+<div class="toast-container" id="toastContainer"></div>
+
+<div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('accounts')">📒 Chart of Accounts</button>
+    <button class="tab-btn" onclick="switchTab('journal')">📝 Journal Entries</button>
+    <button class="tab-btn" onclick="switchTab('ledger')">📖 General Ledger</button>
+    <button class="tab-btn" onclick="switchTab('trial')">⚖️ Trial Balance</button>
+    <button class="tab-btn" onclick="switchTab('bank')">🏦 Bank Reconciliation</button>
+    <button class="tab-btn" onclick="switchTab('recurring')">🔄 Recurring Invoices</button>
+</div>
+
+<!-- ═══════ TAB 1: Chart of Accounts ═══════ -->
+<div class="tab-panel active" id="tab-accounts">
+    <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+            <h3 style="color:#1a1a1a;">Chart of Accounts</h3>
+            <button class="btn btn-sm btn-primary" onclick="toggleForm('accountForm')">➕ Add Account</button>
+        </div>
+        <div class="inline-form" id="accountForm">
+            <h4 style="margin-bottom:14px;color:#555;">New Account</h4>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="acctCode">Account Code *</label>
+                    <input type="text" id="acctCode" required placeholder="e.g. 1001">
+                </div>
+                <div class="form-group">
+                    <label for="acctName">Account Name *</label>
+                    <input type="text" id="acctName" required placeholder="e.g. Cash in Hand">
+                </div>
+                <div class="form-group">
+                    <label for="acctType">Account Type *</label>
+                    <select id="acctType" required>
+                        <option value="">-- Select Type --</option>
+                        <option value="asset">Asset</option>
+                        <option value="liability">Liability</option>
+                        <option value="equity">Equity</option>
+                        <option value="income">Income</option>
+                        <option value="expense">Expense</option>
+                    </select>
+                </div>
+                <div class="form-group" style="grid-column:1/-1;">
+                    <label for="acctDesc">Description</label>
+                    <textarea id="acctDesc" rows="2" placeholder="Optional account description"></textarea>
+                </div>
+            </div>
+            <div style="margin-top:14px;display:flex;gap:10px;">
+                <button class="btn btn-primary" onclick="saveAccount()">💾 Save Account</button>
+                <button class="btn btn-cancel" onclick="toggleForm('accountForm');resetAccountForm()">Cancel</button>
+            </div>
+        </div>
+        <div class="table-wrapper" id="accountsTableWrapper">
+            <div class="empty-state">Loading accounts...</div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════ TAB 2: Journal Entries ═══════ -->
+<div class="tab-panel" id="tab-journal">
+    <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+            <h3 style="color:#1a1a1a;">Journal Entries</h3>
+            <button class="btn btn-sm btn-primary" onclick="toggleForm('journalForm')">➕ New Entry</button>
+        </div>
+        <div class="inline-form" id="journalForm">
+            <h4 style="margin-bottom:14px;color:#555;">New Journal Entry</h4>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="jeDate">Date *</label>
+                    <input type="date" id="jeDate" required>
+                </div>
+                <div class="form-group">
+                    <label for="jeDesc">Description *</label>
+                    <input type="text" id="jeDesc" required placeholder="Entry description">
+                </div>
+                <div class="form-group">
+                    <label for="jeRef">Reference</label>
+                    <input type="text" id="jeRef" placeholder="e.g. INV-0042">
+                </div>
+                <div class="form-group">
+                    <label for="jeStatus">Status</label>
+                    <select id="jeStatus">
+                        <option value="draft">Draft</option>
+                        <option value="posted">Posted</option>
+                    </select>
+                </div>
+            </div>
+            <h4 style="margin:20px 0 10px;color:#555;">Lines</h4>
+            <div class="je-line-header"><span>Account</span><span>Debit (₹)</span><span>Credit (₹)</span><span>Description</span><span></span></div>
+            <div id="jeLines">
+                <div class="je-line-row">
+                    <select class="je-acct"><option value="">-- Account --</option></select>
+                    <input type="number" class="je-debit" value="0" min="0" step="0.01" oninput="calcJETotals()">
+                    <input type="number" class="je-credit" value="0" min="0" step="0.01" oninput="calcJETotals()">
+                    <input type="text" class="je-line-desc" placeholder="Line description">
+                    <button type="button" class="remove-item" onclick="removeJELine(this)">✕</button>
+                </div>
+                <div class="je-line-row">
+                    <select class="je-acct"><option value="">-- Account --</option></select>
+                    <input type="number" class="je-debit" value="0" min="0" step="0.01" oninput="calcJETotals()">
+                    <input type="number" class="je-credit" value="0" min="0" step="0.01" oninput="calcJETotals()">
+                    <input type="text" class="je-line-desc" placeholder="Line description">
+                    <button type="button" class="remove-item" onclick="removeJELine(this)">✕</button>
+                </div>
+            </div>
+            <button type="button" class="btn btn-sm btn-add-item" onclick="addJELine()" style="margin-top:8px;">➕ Add Line</button>
+            <div class="running-total">
+                <div class="totals-breakdown" style="margin-left:0;flex-direction:row;gap:32px;">
+                    <div class="tbd-row"><span>Total Debits:</span> <strong id="jeTotalDebit">₹0.00</strong></div>
+                    <div class="tbd-row"><span>Total Credits:</span> <strong id="jeTotalCredit">₹0.00</strong></div>
+                    <div class="tbd-row"><span>Difference:</span> <strong id="jeDifference" style="color:#dc3545;">₹0.00</strong></div>
+                </div>
+            </div>
+            <div style="margin-top:14px;display:flex;gap:10px;">
+                <button class="btn btn-primary" onclick="saveJournalEntry()">💾 Save Entry</button>
+                <button class="btn btn-cancel" onclick="toggleForm('journalForm');resetJEForm()">Cancel</button>
+            </div>
+        </div>
+        <div class="filter-bar">
+            <select id="jeFilterStatus" onchange="loadJournalEntries()">
+                <option value="">All Statuses</option>
+                <option value="draft">Draft</option>
+                <option value="posted">Posted</option>
+                <option value="void">Void</option>
+            </select>
+            <input type="date" id="jeFilterFrom" onchange="loadJournalEntries()" title="From date">
+            <input type="date" id="jeFilterTo" onchange="loadJournalEntries()" title="To date">
+        </div>
+        <div class="table-wrapper" id="journalTableWrapper">
+            <div class="empty-state">Loading journal entries...</div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════ TAB 3: General Ledger ═══════ -->
+<div class="tab-panel" id="tab-ledger">
+    <div class="card">
+        <h3 style="color:#1a1a1a;margin-bottom:18px;">General Ledger</h3>
+        <div class="filter-bar">
+            <select id="ledgerAccount" onchange="loadLedger()">
+                <option value="">-- Select Account --</option>
+            </select>
+            <input type="date" id="ledgerFrom" title="From date">
+            <input type="date" id="ledgerTo" title="To date">
+            <button class="btn btn-sm btn-primary" onclick="loadLedger()">🔍 Load</button>
+            <div class="quick-btns">
+                <button class="quick-btn" onclick="setLedgerRange('month')">This Month</button>
+                <button class="quick-btn" onclick="setLedgerRange('quarter')">This Quarter</button>
+                <button class="quick-btn" onclick="setLedgerRange('year')">This Year</button>
+            </div>
+        </div>
+    </div>
+    <div class="summary-card" id="ledgerSummary" style="display:none;">
+        <div class="summary-item"><div class="si-label">Opening Balance</div><div class="si-value teal" id="ledgerOpening">₹0.00</div></div>
+        <div class="summary-item"><div class="si-label">Total Debits</div><div class="si-value green" id="ledgerDebits">₹0.00</div></div>
+        <div class="summary-item"><div class="si-label">Total Credits</div><div class="si-value red" id="ledgerCredits">₹0.00</div></div>
+        <div class="summary-item"><div class="si-label">Closing Balance</div><div class="si-value teal" id="ledgerClosing">₹0.00</div></div>
+    </div>
+    <div class="card">
+        <div class="table-wrapper" id="ledgerTableWrapper">
+            <div class="empty-state">Select an account and date range to view ledger</div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════ TAB 4: Trial Balance ═══════ -->
+<div class="tab-panel" id="tab-trial">
+    <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+            <h3 style="color:#1a1a1a;">Trial Balance</h3>
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                <div class="form-group" style="margin-bottom:0;">
+                    <label for="tbDate" style="margin-bottom:4px;">As of Date</label>
+                    <input type="date" id="tbDate">
+                </div>
+                <button class="btn btn-sm btn-primary" onclick="loadTrialBalance()" style="align-self:flex-end;">📊 Generate</button>
+            </div>
+        </div>
+    </div>
+    <div class="kpi-row" id="tbKPIs" style="display:none;">
+        <div class="kpi-card kpi-blue"><div class="kpi-label">Total Assets</div><div class="kpi-value" id="tbAssets">₹0.00</div></div>
+        <div class="kpi-card kpi-red"><div class="kpi-label">Total Liabilities</div><div class="kpi-value" id="tbLiabilities">₹0.00</div></div>
+        <div class="kpi-card kpi-purple"><div class="kpi-label">Total Equity</div><div class="kpi-value" id="tbEquity">₹0.00</div></div>
+        <div class="kpi-card kpi-green"><div class="kpi-label">Total Income</div><div class="kpi-value" id="tbIncome">₹0.00</div></div>
+        <div class="kpi-card kpi-orange"><div class="kpi-label">Total Expenses</div><div class="kpi-value" id="tbExpenses">₹0.00</div></div>
+    </div>
+    <div class="card">
+        <div class="table-wrapper" id="trialTableWrapper">
+            <div class="empty-state">Select a date and click Generate to view trial balance</div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════ TAB 5: Bank Reconciliation ═══════ -->
+<div class="tab-panel" id="tab-bank">
+    <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+            <h3 style="color:#1a1a1a;">Bank Accounts</h3>
+            <button class="btn btn-sm btn-primary" onclick="toggleForm('bankAccountForm')">➕ Add Bank Account</button>
+        </div>
+        <div class="inline-form" id="bankAccountForm">
+            <h4 style="margin-bottom:14px;color:#555;">New Bank Account</h4>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="baName">Account Name *</label>
+                    <input type="text" id="baName" required placeholder="e.g. Main Business Account">
+                </div>
+                <div class="form-group">
+                    <label for="baBankName">Bank Name *</label>
+                    <input type="text" id="baBankName" required placeholder="e.g. State Bank of India">
+                </div>
+                <div class="form-group">
+                    <label for="baAcctNum">Account Number *</label>
+                    <input type="text" id="baAcctNum" required placeholder="Account number">
+                </div>
+                <div class="form-group">
+                    <label for="baIFSC">IFSC Code</label>
+                    <input type="text" id="baIFSC" placeholder="e.g. SBIN0001234" maxlength="11">
+                </div>
+                <div class="form-group">
+                    <label for="baOpenBal">Opening Balance (₹)</label>
+                    <input type="number" id="baOpenBal" value="0" min="0" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label for="baType">Account Type</label>
+                    <select id="baType">
+                        <option value="savings">Savings</option>
+                        <option value="current">Current</option>
+                    </select>
+                </div>
+            </div>
+            <div style="margin-top:14px;display:flex;gap:10px;">
+                <button class="btn btn-primary" onclick="saveBankAccount()">💾 Save Bank Account</button>
+                <button class="btn btn-cancel" onclick="toggleForm('bankAccountForm')">Cancel</button>
+            </div>
+        </div>
+        <div class="filter-bar">
+            <select id="bankSelect" onchange="loadBankTransactions()">
+                <option value="">-- Select Bank Account --</option>
+            </select>
+        </div>
+    </div>
+    <div class="summary-card" id="bankSummary" style="display:none;">
+        <div class="summary-item"><div class="si-label">Bank Balance</div><div class="si-value teal" id="bankBalance">₹0.00</div></div>
+        <div class="summary-item"><div class="si-label">Book Balance</div><div class="si-value green" id="bookBalance">₹0.00</div></div>
+        <div class="summary-item"><div class="si-label">Unreconciled</div><div class="si-value orange" id="unreconciledCount">0</div></div>
+        <div class="summary-item"><div class="si-label">Difference</div><div class="si-value red" id="bankDifference">₹0.00</div></div>
+    </div>
+    <div class="card" id="bankTxnCard" style="display:none;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+            <h3 style="color:#1a1a1a;">Transactions</h3>
+            <button class="btn btn-sm btn-primary" onclick="toggleForm('bankTxnForm')">➕ Add Transaction</button>
+        </div>
+        <div class="inline-form" id="bankTxnForm">
+            <h4 style="margin-bottom:14px;color:#555;">New Transaction</h4>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="btDate">Date *</label>
+                    <input type="date" id="btDate" required>
+                </div>
+                <div class="form-group">
+                    <label for="btDesc">Description *</label>
+                    <input type="text" id="btDesc" required placeholder="Transaction description">
+                </div>
+                <div class="form-group">
+                    <label for="btAmount">Amount (₹) *</label>
+                    <input type="number" id="btAmount" required min="0.01" step="0.01" placeholder="0.00">
+                </div>
+                <div class="form-group">
+                    <label for="btType">Type *</label>
+                    <select id="btType" required>
+                        <option value="deposit">Deposit</option>
+                        <option value="withdrawal">Withdrawal</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="btRef">Reference</label>
+                    <input type="text" id="btRef" placeholder="Cheque no., UPI ref, etc.">
+                </div>
+            </div>
+            <div style="margin-top:14px;display:flex;gap:10px;">
+                <button class="btn btn-primary" onclick="saveBankTransaction()">💾 Save Transaction</button>
+                <button class="btn btn-cancel" onclick="toggleForm('bankTxnForm')">Cancel</button>
+            </div>
+        </div>
+        <div class="table-wrapper" id="bankTxnTableWrapper">
+            <div class="empty-state">No transactions found</div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════ TAB 6: Recurring Invoices ═══════ -->
+<div class="tab-panel" id="tab-recurring">
+    <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+            <h3 style="color:#1a1a1a;">Recurring Invoices</h3>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <button class="btn btn-sm btn-process" onclick="processRecurring()">⚡ Process Now</button>
+                <button class="btn btn-sm btn-primary" onclick="toggleForm('recurringForm')">➕ New Recurring</button>
+            </div>
+        </div>
+        <div class="inline-form" id="recurringForm">
+            <h4 style="margin-bottom:14px;color:#555;">New Recurring Invoice</h4>
+            <input type="hidden" id="riEditId" value="">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="riCustomer">Customer Name *</label>
+                    <input type="text" id="riCustomer" list="riCustomerList" required placeholder="Select or type customer name">
+                    <datalist id="riCustomerList"></datalist>
+                </div>
+                <div class="form-group">
+                    <label for="riPhone">Phone</label>
+                    <input type="tel" id="riPhone" placeholder="10-digit number" pattern="[0-9]{10}" maxlength="10">
+                </div>
+                <div class="form-group">
+                    <label for="riFrequency">Frequency *</label>
+                    <select id="riFrequency" required>
+                        <option value="weekly">Weekly</option>
+                        <option value="biweekly">Biweekly</option>
+                        <option value="monthly" selected>Monthly</option>
+                        <option value="quarterly">Quarterly</option>
+                        <option value="yearly">Yearly</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="riStartDate">Start Date *</label>
+                    <input type="date" id="riStartDate" required>
+                </div>
+                <div class="form-group">
+                    <label for="riEndDate">End Date (optional)</label>
+                    <input type="date" id="riEndDate">
+                </div>
+            </div>
+            <h4 style="margin:20px 0 10px;color:#555;">Items</h4>
+            <div class="item-row-header"><span>Product / Description</span><span>Qty</span><span>Unit Price</span><span>Total</span><span></span></div>
+            <div id="riItems">
+                <div class="ri-item-row">
+                    <input type="text" class="ri-name" placeholder="Product or service name">
+                    <input type="number" class="ri-qty" value="1" min="1" oninput="calcRITotal()">
+                    <input type="number" class="ri-price" value="0" min="0" step="0.01" oninput="calcRITotal()">
+                    <span class="ri-total" style="font-weight:700;color:#11998e;">₹0.00</span>
+                    <button type="button" class="remove-item" onclick="removeRIItem(this)">✕</button>
+                </div>
+            </div>
+            <button type="button" class="btn btn-sm btn-add-item" onclick="addRIItem()" style="margin-top:8px;">➕ Add Item</button>
+            <div class="running-total">
+                <div><span class="rt-label">Total:</span> <span class="rt-value" id="riGrandTotal">₹0.00</span></div>
+            </div>
+            <div style="margin-top:14px;display:flex;gap:10px;">
+                <button class="btn btn-primary" onclick="saveRecurring()">💾 Save Recurring</button>
+                <button class="btn btn-cancel" onclick="toggleForm('recurringForm');resetRIForm()">Cancel</button>
+            </div>
+        </div>
+        <div class="table-wrapper" id="recurringTableWrapper">
+            <div class="empty-state">Loading recurring invoices...</div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+/* ══════════════════════════════════════════════════════════════
+   Accounting Module — QuickBill India
+   ══════════════════════════════════════════════════════════════ */
+
+/* ── Globals ── */
+let accountsCache = [];
+let bankAccountsCache = [];
+const fmt = n => '₹' + (n||0).toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2});
+function todayStr() { return new Date().toISOString().slice(0,10); }
+
+/* ── Toast ── */
+function showToast(message, type = 'success') {
+    const c = document.getElementById('toastContainer'), t = document.createElement('div');
+    t.className = 'toast ' + type;
+    t.innerHTML = (type === 'success' ? '✅' : '❌') + ' ' + message;
+    c.appendChild(t);
+    setTimeout(() => { t.style.animation = 'toastOut 0.3s ease forwards'; setTimeout(() => t.remove(), 300); }, 3500);
+}
+
+/* ── Toggle Helpers ── */
+function toggleForm(id) { document.getElementById(id).classList.toggle('open'); }
+
+/* ── Tab Switching ── */
+const tabNames = ['accounts','journal','ledger','trial','bank','recurring'];
+const tabLoaded = {};
+function switchTab(name) {
+    document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === tabNames.indexOf(name)));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    if (name === 'accounts') loadAccounts();
+    if (name === 'journal') { loadAccounts(true); loadJournalEntries(); }
+    if (name === 'ledger') { populateLedgerAccounts(); }
+    if (name === 'trial') { if (!document.getElementById('tbDate').value) document.getElementById('tbDate').value = todayStr(); }
+    if (name === 'bank') loadBankAccounts();
+    if (name === 'recurring') { loadRecurring(); loadCustomersForRI(); }
+}
+
+/* ══════════════════════════════════════════
+   TAB 1: CHART OF ACCOUNTS
+   ══════════════════════════════════════════ */
+let editingAccountId = null;
+
+function loadAccounts(silent) {
+    fetch('/api/accounts').then(r => r.json()).then(res => {
+        if (!res.success) { if (!silent) showToast(res.message || 'Failed to load accounts', 'error'); return; }
+        accountsCache = res.accounts || res.data || [];
+        if (!silent) renderAccounts();
+    }).catch(() => { if (!silent) showToast('Network error loading accounts', 'error'); });
+}
+
+function renderAccounts() {
+    const wrapper = document.getElementById('accountsTableWrapper');
+    if (!accountsCache.length) { wrapper.innerHTML = '<div class="empty-state">No accounts yet. Add your first account above.</div>'; return; }
+    const groups = {asset:[], liability:[], equity:[], income:[], expense:[]};
+    const labels = {asset:'Assets', liability:'Liabilities', equity:'Equity', income:'Income', expense:'Expenses'};
+    accountsCache.forEach(a => { const t = (a.type||'').toLowerCase(); if (groups[t]) groups[t].push(a); else groups.asset.push(a); });
+    let html = '<table><thead><tr><th>Code</th><th>Name</th><th>Type</th><th>Description</th><th>Balance</th><th>Actions</th></tr></thead><tbody>';
+    for (const type of ['asset','liability','equity','income','expense']) {
+        const list = groups[type];
+        if (!list.length) continue;
+        html += `<tr><td colspan="6"><div class="section-header">${labels[type]} (${list.length})</div></td></tr>`;
+        list.forEach(a => {
+            html += `<tr>
+                <td style="font-weight:600;">${a.code||'—'}</td>
+                <td>${a.name||'—'}</td>
+                <td><span class="type-badge type-${(a.type||'').toLowerCase()}">${(a.type||'').charAt(0).toUpperCase()+(a.type||'').slice(1)}</span></td>
+                <td style="color:#666;font-size:0.84rem;">${a.description||'—'}</td>
+                <td style="font-weight:600;">${fmt(a.balance||0)}</td>
+                <td style="display:flex;gap:6px;">
+                    <button class="btn btn-sm btn-send" onclick="editAccount(${a.id})">✏️ Edit</button>
+                    <button class="btn btn-sm btn-delete" onclick="deleteAccount(${a.id},'${(a.name||'').replace(/'/g,"\\'")}')">🗑️</button>
+                </td>
+            </tr>`;
+        });
+    }
+    html += '</tbody></table>';
+    wrapper.innerHTML = html;
+}
+
+function resetAccountForm() {
+    editingAccountId = null;
+    ['acctCode','acctName','acctDesc'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('acctType').value = '';
+}
+
+function saveAccount() {
+    const code = document.getElementById('acctCode').value.trim();
+    const name = document.getElementById('acctName').value.trim();
+    const type = document.getElementById('acctType').value;
+    const description = document.getElementById('acctDesc').value.trim();
+    if (!code || !name || !type) { showToast('Code, Name and Type are required', 'error'); return; }
+    const payload = { code, name, type, description };
+    const url = editingAccountId ? `/api/accounts/${editingAccountId}` : '/api/accounts/add';
+    const method = editingAccountId ? 'PUT' : 'POST';
+    fetch(url, { method, headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) })
+    .then(r => r.json()).then(res => {
+        if (res.success) { showToast(editingAccountId ? 'Account updated!' : 'Account added!'); toggleForm('accountForm'); resetAccountForm(); loadAccounts(); }
+        else showToast(res.message || 'Failed to save account', 'error');
+    }).catch(() => showToast('Network error', 'error'));
+}
+
+function editAccount(id) {
+    const a = accountsCache.find(x => x.id === id);
+    if (!a) return;
+    editingAccountId = id;
+    document.getElementById('acctCode').value = a.code || '';
+    document.getElementById('acctName').value = a.name || '';
+    document.getElementById('acctType').value = (a.type || '').toLowerCase();
+    document.getElementById('acctDesc').value = a.description || '';
+    const f = document.getElementById('accountForm');
+    if (!f.classList.contains('open')) f.classList.add('open');
+    f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function deleteAccount(id, name) {
+    if (!confirm(`Delete account "${name}"? This cannot be undone.`)) return;
+    fetch(`/api/accounts/${id}`, { method: 'DELETE' })
+    .then(r => r.json()).then(res => {
+        if (res.success) { showToast('Account deleted'); loadAccounts(); }
+        else showToast(res.message || 'Failed to delete', 'error');
+    }).catch(() => showToast('Network error', 'error'));
+}
+
+/* ══════════════════════════════════════════
+   TAB 2: JOURNAL ENTRIES
+   ══════════════════════════════════════════ */
+function populateJEAccountDropdowns() {
+    const opts = '<option value="">-- Account --</option>' + accountsCache.map(a => `<option value="${a.code}">${a.code} — ${a.name}</option>`).join('');
+    document.querySelectorAll('#jeLines .je-acct').forEach(sel => { const v = sel.value; sel.innerHTML = opts; sel.value = v; });
+}
+
+function addJELine() {
+    const c = document.getElementById('jeLines'), r = document.createElement('div');
+    r.className = 'je-line-row';
+    const opts = '<option value="">-- Account --</option>' + accountsCache.map(a => `<option value="${a.code}">${a.code} — ${a.name}</option>`).join('');
+    r.innerHTML = `<select class="je-acct">${opts}</select><input type="number" class="je-debit" value="0" min="0" step="0.01" oninput="calcJETotals()"><input type="number" class="je-credit" value="0" min="0" step="0.01" oninput="calcJETotals()"><input type="text" class="je-line-desc" placeholder="Line description"><button type="button" class="remove-item" onclick="removeJELine(this)">✕</button>`;
+    c.appendChild(r);
+}
+
+function removeJELine(btn) {
+    const row = btn.closest('.je-line-row'), c = row.parentElement;
+    if (c.children.length > 2) { row.remove(); calcJETotals(); }
+    else showToast('Minimum 2 lines required', 'error');
+}
+
+function calcJETotals() {
+    let dr = 0, cr = 0;
+    document.querySelectorAll('#jeLines .je-line-row').forEach(r => {
+        dr += parseFloat(r.querySelector('.je-debit').value) || 0;
+        cr += parseFloat(r.querySelector('.je-credit').value) || 0;
+    });
+    document.getElementById('jeTotalDebit').textContent = fmt(dr);
+    document.getElementById('jeTotalCredit').textContent = fmt(cr);
+    const diff = Math.abs(dr - cr);
+    const el = document.getElementById('jeDifference');
+    el.textContent = fmt(diff);
+    el.style.color = diff === 0 ? '#2e7d32' : '#dc3545';
+}
+
+function resetJEForm() {
+    document.getElementById('jeDate').value = todayStr();
+    document.getElementById('jeDesc').value = '';
+    document.getElementById('jeRef').value = '';
+    document.getElementById('jeStatus').value = 'draft';
+    const c = document.getElementById('jeLines');
+    while (c.children.length > 2) c.removeChild(c.lastChild);
+    c.querySelectorAll('.je-debit, .je-credit').forEach(i => i.value = '0');
+    c.querySelectorAll('.je-acct').forEach(s => s.value = '');
+    c.querySelectorAll('.je-line-desc').forEach(i => i.value = '');
+    calcJETotals();
+}
+
+function saveJournalEntry() {
+    const date = document.getElementById('jeDate').value;
+    const description = document.getElementById('jeDesc').value.trim();
+    const reference = document.getElementById('jeRef').value.trim();
+    const status = document.getElementById('jeStatus').value;
+    if (!date || !description) { showToast('Date and Description are required', 'error'); return; }
+    const lines = [];
+    let totalDr = 0, totalCr = 0;
+    document.querySelectorAll('#jeLines .je-line-row').forEach(r => {
+        const account_code = r.querySelector('.je-acct').value;
+        const debit = parseFloat(r.querySelector('.je-debit').value) || 0;
+        const credit = parseFloat(r.querySelector('.je-credit').value) || 0;
+        const line_description = r.querySelector('.je-line-desc').value.trim();
+        if (account_code && (debit > 0 || credit > 0)) {
+            lines.push({ account_code, debit, credit, description: line_description });
+            totalDr += debit; totalCr += credit;
+        }
+    });
+    if (lines.length < 2) { showToast('At least 2 lines with amounts required', 'error'); return; }
+    if (Math.abs(totalDr - totalCr) > 0.01) { showToast('Total debits must equal total credits', 'error'); return; }
+    fetch('/api/journal-entries/add', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ date, description, reference, status, lines })
+    }).then(r => r.json()).then(res => {
+        if (res.success) { showToast('Journal entry saved!'); toggleForm('journalForm'); resetJEForm(); loadJournalEntries(); }
+        else showToast(res.message || 'Failed to save entry', 'error');
+    }).catch(() => showToast('Network error', 'error'));
+}
+
+function loadJournalEntries() {
+    const status = document.getElementById('jeFilterStatus').value;
+    const from = document.getElementById('jeFilterFrom').value;
+    const to = document.getElementById('jeFilterTo').value;
+    let url = '/api/journal-entries?';
+    if (status) url += `status=${status}&`;
+    if (from) url += `from=${from}&`;
+    if (to) url += `to=${to}&`;
+    fetch(url).then(r => r.json()).then(res => {
+        if (!res.success) { showToast(res.message || 'Failed to load', 'error'); return; }
+        const entries = res.entries || res.data || [];
+        renderJournalEntries(entries);
+    }).catch(() => showToast('Network error', 'error'));
+}
+
+function renderJournalEntries(entries) {
+    const wrapper = document.getElementById('journalTableWrapper');
+    if (!entries.length) { wrapper.innerHTML = '<div class="empty-state">No journal entries found</div>'; return; }
+    let html = `<table><thead><tr><th></th><th>Entry #</th><th>Date</th><th>Description</th><th>Reference</th><th>Type</th><th>Debit Total</th><th>Status</th><th>Actions</th></tr></thead><tbody>`;
+    entries.forEach(e => {
+        const typeClass = (e.type||'manual') === 'auto' ? 'type-auto' : 'type-manual';
+        const statusClass = 'status-' + (e.status||'draft');
+        html += `<tr>
+            <td><span class="detail-toggle" onclick="toggleJEDetail('je-${e.id}')">▶</span></td>
+            <td style="font-weight:600;">${e.entry_number||e.id||'—'}</td>
+            <td>${e.date||'—'}</td>
+            <td>${e.description||'—'}</td>
+            <td>${e.reference||'—'}</td>
+            <td><span class="type-badge ${typeClass}">${(e.type||'manual')}</span></td>
+            <td style="font-weight:600;">${fmt(e.total_debit||e.debit_total||0)}</td>
+            <td><span class="status-badge ${statusClass}">${(e.status||'draft').replace(/_/g,' ')}</span></td>
+            <td style="display:flex;gap:6px;">
+                <button class="btn btn-sm btn-send" onclick="viewJournalEntry(${e.id})">👁️ View</button>
+                ${(e.status !== 'void') ? `<button class="btn btn-sm btn-void" onclick="voidJournalEntry(${e.id})">🚫 Void</button>` : ''}
+            </td>
+        </tr>
+        <tr id="je-${e.id}" style="display:none;">
+            <td colspan="9">
+                <div class="detail-panel open" id="je-detail-${e.id}"><div class="empty-state">Loading...</div></div>
+            </td>
+        </tr>`;
+    });
+    html += '</tbody></table>';
+    wrapper.innerHTML = html;
+}
+
+function toggleJEDetail(id) {
+    const r = document.getElementById(id), t = r.previousElementSibling.querySelector('.detail-toggle');
+    if (r.style.display === 'none') { r.style.display = ''; t.textContent = '▼'; }
+    else { r.style.display = 'none'; t.textContent = '▶'; }
+}
+
+function viewJournalEntry(id) {
+    const row = document.getElementById('je-' + id);
+    if (row) { row.style.display = ''; const t = row.previousElementSibling.querySelector('.detail-toggle'); if (t) t.textContent = '▼'; }
+    const panel = document.getElementById('je-detail-' + id);
+    if (!panel) return;
+    fetch(`/api/journal-entries?id=${id}`).then(r => r.json()).then(res => {
+        const entry = res.entry || (res.entries||res.data||[]).find(e => e.id === id) || res;
+        const lines = entry.lines || entry.items || [];
+        if (!lines.length) { panel.innerHTML = '<p style="color:#aaa;">No line details available</p>'; return; }
+        let html = `<h4>Entry Lines</h4><table><thead><tr><th>Account</th><th>Debit</th><th>Credit</th><th>Description</th></tr></thead><tbody>`;
+        let td = 0, tc = 0;
+        lines.forEach(l => {
+            td += l.debit||0; tc += l.credit||0;
+            html += `<tr><td>${l.account_code||''} ${l.account_name ? '— '+l.account_name : ''}</td><td style="color:#2e7d32;font-weight:600;">${l.debit ? fmt(l.debit) : '—'}</td><td style="color:#c62828;font-weight:600;">${l.credit ? fmt(l.credit) : '—'}</td><td>${l.description||'—'}</td></tr>`;
+        });
+        html += `</tbody><tfoot><tr><td style="font-weight:700;">Totals</td><td style="color:#2e7d32;font-weight:700;">${fmt(td)}</td><td style="color:#c62828;font-weight:700;">${fmt(tc)}</td><td></td></tr></tfoot></table>`;
+        panel.innerHTML = html;
+    }).catch(() => { panel.innerHTML = '<p style="color:#dc3545;">Failed to load entry details</p>'; });
+}
+
+function voidJournalEntry(id) {
+    if (!confirm('Void this journal entry? This cannot be undone.')) return;
+    fetch(`/api/journal-entries/${id}/void`, { method: 'POST', headers: {'Content-Type':'application/json'} })
+    .then(r => r.json()).then(res => {
+        if (res.success) { showToast('Entry voided'); loadJournalEntries(); }
+        else showToast(res.message || 'Failed to void', 'error');
+    }).catch(() => showToast('Network error', 'error'));
+}
+
+/* ══════════════════════════════════════════
+   TAB 3: GENERAL LEDGER
+   ══════════════════════════════════════════ */
+function populateLedgerAccounts() {
+    const sel = document.getElementById('ledgerAccount');
+    const v = sel.value;
+    if (accountsCache.length === 0) {
+        fetch('/api/accounts').then(r => r.json()).then(res => {
+            if (res.success) { accountsCache = res.accounts || res.data || []; fillLedgerSelect(sel, v); }
+        }).catch(() => {});
+    } else {
+        fillLedgerSelect(sel, v);
+    }
+}
+
+function fillLedgerSelect(sel, currentVal) {
+    sel.innerHTML = '<option value="">-- Select Account --</option>' + accountsCache.map(a => `<option value="${a.code}">${a.code} — ${a.name}</option>`).join('');
+    if (currentVal) sel.value = currentVal;
+}
+
+function setLedgerRange(range) {
+    const now = new Date();
+    let from, to = todayStr();
+    if (range === 'month') { from = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0,10); }
+    else if (range === 'quarter') { const qm = Math.floor(now.getMonth()/3)*3; from = new Date(now.getFullYear(), qm, 1).toISOString().slice(0,10); }
+    else { from = new Date(now.getFullYear(), 0, 1).toISOString().slice(0,10); }
+    document.getElementById('ledgerFrom').value = from;
+    document.getElementById('ledgerTo').value = to;
+    document.querySelectorAll('.quick-btn').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+    loadLedger();
+}
+
+function loadLedger() {
+    const code = document.getElementById('ledgerAccount').value;
+    if (!code) { showToast('Select an account', 'error'); return; }
+    const from = document.getElementById('ledgerFrom').value;
+    const to = document.getElementById('ledgerTo').value;
+    let url = `/api/ledger/${code}?`;
+    if (from) url += `from=${from}&`;
+    if (to) url += `to=${to}&`;
+    fetch(url).then(r => r.json()).then(res => {
+        if (!res.success) { showToast(res.message || 'Failed to load ledger', 'error'); return; }
+        const entries = res.entries || res.data || [];
+        const summary = res.summary || {};
+        document.getElementById('ledgerSummary').style.display = '';
+        document.getElementById('ledgerOpening').textContent = fmt(summary.opening_balance || 0);
+        document.getElementById('ledgerDebits').textContent = fmt(summary.total_debits || 0);
+        document.getElementById('ledgerCredits').textContent = fmt(summary.total_credits || 0);
+        document.getElementById('ledgerClosing').textContent = fmt(summary.closing_balance || 0);
+        renderLedger(entries);
+    }).catch(() => showToast('Network error', 'error'));
+}
+
+function renderLedger(entries) {
+    const wrapper = document.getElementById('ledgerTableWrapper');
+    if (!entries.length) { wrapper.innerHTML = '<div class="empty-state">No ledger entries found for the selected period</div>'; return; }
+    let html = `<table><thead><tr><th>Date</th><th>Entry #</th><th>Description</th><th>Debit</th><th>Credit</th><th>Running Balance</th></tr></thead><tbody>`;
+    entries.forEach(e => {
+        html += `<tr>
+            <td>${e.date||'—'}</td>
+            <td style="font-weight:600;">${e.entry_number||e.entry_id||'—'}</td>
+            <td>${e.description||'—'}</td>
+            <td style="color:#2e7d32;font-weight:600;">${e.debit ? fmt(e.debit) : '—'}</td>
+            <td style="color:#c62828;font-weight:600;">${e.credit ? fmt(e.credit) : '—'}</td>
+            <td style="font-weight:700;color:#11998e;">${fmt(e.running_balance||e.balance||0)}</td>
+        </tr>`;
+    });
+    html += '</tbody></table>';
+    wrapper.innerHTML = html;
+}
+
+/* ══════════════════════════════════════════
+   TAB 4: TRIAL BALANCE
+   ══════════════════════════════════════════ */
+function loadTrialBalance() {
+    const asOf = document.getElementById('tbDate').value;
+    if (!asOf) { showToast('Select an as-of date', 'error'); return; }
+    fetch(`/api/trial-balance?as_of=${asOf}`).then(r => r.json()).then(res => {
+        if (!res.success) { showToast(res.message || 'Failed to load', 'error'); return; }
+        const accounts = res.accounts || res.data || [];
+        const totals = res.totals || {};
+        document.getElementById('tbKPIs').style.display = '';
+        document.getElementById('tbAssets').textContent = fmt(totals.assets || 0);
+        document.getElementById('tbLiabilities').textContent = fmt(totals.liabilities || 0);
+        document.getElementById('tbEquity').textContent = fmt(totals.equity || 0);
+        document.getElementById('tbIncome').textContent = fmt(totals.income || 0);
+        document.getElementById('tbExpenses').textContent = fmt(totals.expenses || 0);
+        renderTrialBalance(accounts);
+    }).catch(() => showToast('Network error', 'error'));
+}
+
+function renderTrialBalance(accounts) {
+    const wrapper = document.getElementById('trialTableWrapper');
+    if (!accounts.length) { wrapper.innerHTML = '<div class="empty-state">No trial balance data available</div>'; return; }
+    let html = `<table><thead><tr><th>Account Code</th><th>Account Name</th><th>Type</th><th style="text-align:right;">Debit Balance</th><th style="text-align:right;">Credit Balance</th></tr></thead><tbody>`;
+    let totalDr = 0, totalCr = 0;
+    accounts.forEach(a => {
+        const dr = a.debit_balance || a.debit || 0;
+        const cr = a.credit_balance || a.credit || 0;
+        totalDr += dr; totalCr += cr;
+        html += `<tr>
+            <td style="font-weight:600;">${a.code||a.account_code||'—'}</td>
+            <td>${a.name||a.account_name||'—'}</td>
+            <td><span class="type-badge type-${(a.type||'').toLowerCase()}">${(a.type||'').charAt(0).toUpperCase()+(a.type||'').slice(1)}</span></td>
+            <td style="text-align:right;font-weight:600;color:#2e7d32;">${dr ? fmt(dr) : '—'}</td>
+            <td style="text-align:right;font-weight:600;color:#c62828;">${cr ? fmt(cr) : '—'}</td>
+        </tr>`;
+    });
+    const match = Math.abs(totalDr - totalCr) < 0.01;
+    html += `</tbody><tfoot><tr>
+        <td colspan="3" style="font-weight:700;">Totals</td>
+        <td style="text-align:right;font-weight:800;color:#2e7d32;font-size:1rem;">${fmt(totalDr)}</td>
+        <td style="text-align:right;font-weight:800;color:#c62828;font-size:1rem;">${fmt(totalCr)}</td>
+    </tr>
+    <tr><td colspan="5" style="text-align:center;font-weight:700;color:${match ? '#2e7d32' : '#dc3545'};padding:12px;">${match ? '✅ Trial balance is balanced' : '⚠️ Trial balance does NOT match — difference: ' + fmt(Math.abs(totalDr - totalCr))}</td></tr>
+    </tfoot></table>`;
+    wrapper.innerHTML = html;
+}
+
+/* ══════════════════════════════════════════
+   TAB 5: BANK RECONCILIATION
+   ══════════════════════════════════════════ */
+function loadBankAccounts() {
+    fetch('/api/bank-accounts').then(r => r.json()).then(res => {
+        if (!res.success) return;
+        bankAccountsCache = res.accounts || res.data || [];
+        const sel = document.getElementById('bankSelect');
+        const v = sel.value;
+        sel.innerHTML = '<option value="">-- Select Bank Account --</option>' + bankAccountsCache.map(b => `<option value="${b.id}">${b.name} — ${b.bank_name} (${b.account_number})</option>`).join('');
+        if (v) { sel.value = v; loadBankTransactions(); }
+    }).catch(() => {});
+}
+
+function saveBankAccount() {
+    const name = document.getElementById('baName').value.trim();
+    const bank_name = document.getElementById('baBankName').value.trim();
+    const account_number = document.getElementById('baAcctNum').value.trim();
+    const ifsc = document.getElementById('baIFSC').value.trim();
+    const opening_balance = parseFloat(document.getElementById('baOpenBal').value) || 0;
+    const account_type = document.getElementById('baType').value;
+    if (!name || !bank_name || !account_number) { showToast('Name, Bank and Account Number are required', 'error'); return; }
+    fetch('/api/bank-accounts/add', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ name, bank_name, account_number, ifsc, opening_balance, balance: opening_balance, account_type })
+    }).then(r => r.json()).then(res => {
+        if (res.success) {
+            showToast('Bank account added!'); toggleForm('bankAccountForm');
+            ['baName','baBankName','baAcctNum','baIFSC'].forEach(id => document.getElementById(id).value = '');
+            document.getElementById('baOpenBal').value = '0';
+            loadBankAccounts();
+        } else showToast(res.message || 'Failed to add', 'error');
+    }).catch(() => showToast('Network error', 'error'));
+}
+
+function loadBankTransactions() {
+    const bankId = document.getElementById('bankSelect').value;
+    if (!bankId) { document.getElementById('bankSummary').style.display = 'none'; document.getElementById('bankTxnCard').style.display = 'none'; return; }
+    document.getElementById('bankTxnCard').style.display = '';
+    /* Load summary */
+    fetch(`/api/bank-reconciliation/${bankId}`).then(r => r.json()).then(res => {
+        if (!res.success) return;
+        const s = res.summary || res.data || {};
+        document.getElementById('bankSummary').style.display = '';
+        document.getElementById('bankBalance').textContent = fmt(s.bank_balance || 0);
+        document.getElementById('bookBalance').textContent = fmt(s.book_balance || 0);
+        document.getElementById('unreconciledCount').textContent = s.unreconciled_count || s.unreconciled || 0;
+        document.getElementById('bankDifference').textContent = fmt(s.difference || 0);
+    }).catch(() => {});
+    /* Load transactions */
+    fetch(`/api/bank-transactions?bank_id=${bankId}&reconciled=false`).then(r => r.json()).then(res => {
+        if (!res.success) return;
+        const txns = res.transactions || res.data || [];
+        renderBankTransactions(txns);
+    }).catch(() => showToast('Network error', 'error'));
+}
+
+function renderBankTransactions(txns) {
+    const wrapper = document.getElementById('bankTxnTableWrapper');
+    if (!txns.length) { wrapper.innerHTML = '<div class="empty-state">No unreconciled transactions</div>'; return; }
+    let html = `<table><thead><tr><th style="width:40px;"><input type="checkbox" class="rec-check" onchange="toggleAllReconcile(this)"></th><th>Date</th><th>Description</th><th>Amount</th><th>Type</th><th>Reference</th><th>Actions</th></tr></thead><tbody>`;
+    txns.forEach(t => {
+        const typeClass = (t.type||'deposit') === 'deposit' ? 'type-deposit' : 'type-withdrawal';
+        html += `<tr data-txn-id="${t.id}">
+            <td><input type="checkbox" class="rec-check txn-check" value="${t.id}"></td>
+            <td>${t.date||'—'}</td>
+            <td>${t.description||'—'}</td>
+            <td style="font-weight:600;">${fmt(t.amount||0)}</td>
+            <td><span class="type-badge ${typeClass}">${(t.type||'deposit')}</span></td>
+            <td>${t.reference||'—'}</td>
+            <td><button class="btn btn-sm btn-primary" onclick="reconcileTransaction(${t.id})">✅ Reconcile</button></td>
+        </tr>`;
+    });
+    html += '</tbody></table>';
+    wrapper.innerHTML = html;
+}
+
+function toggleAllReconcile(master) {
+    document.querySelectorAll('.txn-check').forEach(cb => cb.checked = master.checked);
+}
+
+function reconcileTransaction(id) {
+    fetch(`/api/bank-transactions/${id}/reconcile`, { method: 'POST', headers: {'Content-Type':'application/json'} })
+    .then(r => r.json()).then(res => {
+        if (res.success) { showToast('Transaction reconciled!'); loadBankTransactions(); }
+        else showToast(res.message || 'Failed to reconcile', 'error');
+    }).catch(() => showToast('Network error', 'error'));
+}
+
+function saveBankTransaction() {
+    const bankId = document.getElementById('bankSelect').value;
+    if (!bankId) { showToast('Select a bank account first', 'error'); return; }
+    const date = document.getElementById('btDate').value;
+    const description = document.getElementById('btDesc').value.trim();
+    const amount = parseFloat(document.getElementById('btAmount').value);
+    const type = document.getElementById('btType').value;
+    const reference = document.getElementById('btRef').value.trim();
+    if (!date || !description || !amount || amount <= 0) { showToast('Date, Description and Amount are required', 'error'); return; }
+    fetch('/api/bank-transactions/add', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ bank_account_id: bankId, date, description, amount, txn_type: type, reference })
+    }).then(r => r.json()).then(res => {
+        if (res.success) {
+            showToast('Transaction added!'); toggleForm('bankTxnForm');
+            ['btDesc','btRef'].forEach(id => document.getElementById(id).value = '');
+            document.getElementById('btAmount').value = '';
+            document.getElementById('btDate').value = todayStr();
+            loadBankTransactions();
+        } else showToast(res.message || 'Failed to add', 'error');
+    }).catch(() => showToast('Network error', 'error'));
+}
+
+/* ══════════════════════════════════════════
+   TAB 6: RECURRING INVOICES
+   ══════════════════════════════════════════ */
+function loadCustomersForRI() {
+    fetch('/api/customers').then(r => r.json()).then(res => {
+        const customers = Array.isArray(res) ? res : (res.customers || res.data || []);
+        const dl = document.getElementById('riCustomerList');
+        dl.innerHTML = customers.map(c => `<option value="${c.name}" data-phone="${c.phone||''}">`).join('');
+    }).catch(() => {});
+}
+
+document.getElementById('riCustomer').addEventListener('change', function() {
+    const opts = document.getElementById('riCustomerList').options;
+    for (let i = 0; i < opts.length; i++) {
+        if (opts[i].value === this.value && opts[i].dataset.phone) {
+            document.getElementById('riPhone').value = opts[i].dataset.phone;
+            break;
+        }
+    }
+});
+
+function addRIItem() {
+    const c = document.getElementById('riItems'), r = document.createElement('div');
+    r.className = 'ri-item-row';
+    r.innerHTML = `<input type="text" class="ri-name" placeholder="Product or service name"><input type="number" class="ri-qty" value="1" min="1" oninput="calcRITotal()"><input type="number" class="ri-price" value="0" min="0" step="0.01" oninput="calcRITotal()"><span class="ri-total" style="font-weight:700;color:#11998e;">₹0.00</span><button type="button" class="remove-item" onclick="removeRIItem(this)">✕</button>`;
+    c.appendChild(r);
+}
+
+function removeRIItem(btn) {
+    const row = btn.closest('.ri-item-row'), c = row.parentElement;
+    if (c.children.length > 1) { row.remove(); calcRITotal(); }
+}
+
+function calcRITotal() {
+    let total = 0;
+    document.querySelectorAll('#riItems .ri-item-row').forEach(r => {
+        const q = parseFloat(r.querySelector('.ri-qty').value) || 0;
+        const p = parseFloat(r.querySelector('.ri-price').value) || 0;
+        const t = q * p;
+        r.querySelector('.ri-total').textContent = fmt(t);
+        total += t;
+    });
+    document.getElementById('riGrandTotal').textContent = fmt(total);
+}
+
+function resetRIForm() {
+    document.getElementById('riEditId').value = '';
+    ['riCustomer','riPhone'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('riFrequency').value = 'monthly';
+    document.getElementById('riStartDate').value = todayStr();
+    document.getElementById('riEndDate').value = '';
+    const c = document.getElementById('riItems');
+    while (c.children.length > 1) c.removeChild(c.lastChild);
+    const f = c.querySelector('.ri-item-row');
+    if (f) { f.querySelector('.ri-name').value = ''; f.querySelector('.ri-qty').value = 1; f.querySelector('.ri-price').value = 0; f.querySelector('.ri-total').textContent = '₹0.00'; }
+    document.getElementById('riGrandTotal').textContent = '₹0.00';
+}
+
+function saveRecurring() {
+    const customer_name = document.getElementById('riCustomer').value.trim();
+    const phone = document.getElementById('riPhone').value.trim();
+    const frequency = document.getElementById('riFrequency').value;
+    const start_date = document.getElementById('riStartDate').value;
+    const end_date = document.getElementById('riEndDate').value;
+    if (!customer_name || !start_date) { showToast('Customer and Start Date are required', 'error'); return; }
+    const items = [];
+    document.querySelectorAll('#riItems .ri-item-row').forEach(r => {
+        const name = r.querySelector('.ri-name').value.trim();
+        const qty = parseFloat(r.querySelector('.ri-qty').value) || 0;
+        const price = parseFloat(r.querySelector('.ri-price').value) || 0;
+        if (name && qty > 0) items.push({ name, qty, price });
+    });
+    if (!items.length) { showToast('Add at least one item', 'error'); return; }
+    const editId = document.getElementById('riEditId').value;
+    const url = editId ? `/api/recurring-invoices/${editId}` : '/api/recurring-invoices/add';
+    const method = editId ? 'PUT' : 'POST';
+    fetch(url, {
+        method, headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ customer_name, phone, frequency, start_date, end_date: end_date || null, items })
+    }).then(r => r.json()).then(res => {
+        if (res.success) { showToast(editId ? 'Recurring invoice updated!' : 'Recurring invoice created!'); toggleForm('recurringForm'); resetRIForm(); loadRecurring(); }
+        else showToast(res.message || 'Failed to save', 'error');
+    }).catch(() => showToast('Network error', 'error'));
+}
+
+function loadRecurring() {
+    fetch('/api/recurring-invoices').then(r => r.json()).then(res => {
+        if (!res.success) return;
+        const list = res.recurring_invoices || res.data || [];
+        renderRecurring(list);
+    }).catch(() => showToast('Network error', 'error'));
+}
+
+function renderRecurring(list) {
+    const wrapper = document.getElementById('recurringTableWrapper');
+    if (!list.length) { wrapper.innerHTML = '<div class="empty-state">No recurring invoices yet. Create one above.</div>'; return; }
+    let html = `<table><thead><tr><th>Customer</th><th>Amount</th><th>Frequency</th><th>Next Date</th><th>Status</th><th>Actions</th></tr></thead><tbody>`;
+    list.forEach(ri => {
+        const statusClass = 'status-' + (ri.status||'active');
+        const isPaused = (ri.status||'') === 'paused';
+        html += `<tr>
+            <td style="font-weight:600;">${ri.customer_name||'—'}</td>
+            <td style="font-weight:600;">${fmt(ri.amount||ri.total||0)}</td>
+            <td>${(ri.frequency||'monthly').charAt(0).toUpperCase()+(ri.frequency||'monthly').slice(1)}</td>
+            <td>${ri.next_date||'—'}</td>
+            <td><span class="status-badge ${statusClass}">${(ri.status||'active').replace(/_/g,' ')}</span></td>
+            <td style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn btn-sm btn-send" onclick="editRecurring(${ri.id})">✏️ Edit</button>
+                <button class="btn btn-sm btn-pause" onclick="toggleRecurringPause(${ri.id}, ${isPaused})">${isPaused ? '▶️ Resume' : '⏸️ Pause'}</button>
+                <button class="btn btn-sm btn-delete" onclick="deleteRecurring(${ri.id})">🗑️</button>
+            </td>
+        </tr>`;
+    });
+    html += '</tbody></table>';
+    wrapper.innerHTML = html;
+}
+
+function editRecurring(id) {
+    fetch('/api/recurring-invoices').then(r => r.json()).then(res => {
+        const list = res.recurring_invoices || res.data || [];
+        const ri = list.find(x => x.id === id);
+        if (!ri) { showToast('Not found', 'error'); return; }
+        document.getElementById('riEditId').value = id;
+        document.getElementById('riCustomer').value = ri.customer_name || '';
+        document.getElementById('riPhone').value = ri.phone || '';
+        document.getElementById('riFrequency').value = ri.frequency || 'monthly';
+        document.getElementById('riStartDate').value = ri.start_date || '';
+        document.getElementById('riEndDate').value = ri.end_date || '';
+        const c = document.getElementById('riItems');
+        c.innerHTML = '';
+        const items = ri.items || [];
+        if (!items.length) items.push({name:'', qty:1, price:0});
+        items.forEach(item => {
+            const r = document.createElement('div');
+            r.className = 'ri-item-row';
+            r.innerHTML = `<input type="text" class="ri-name" value="${item.name||''}" placeholder="Product or service name"><input type="number" class="ri-qty" value="${item.qty||1}" min="1" oninput="calcRITotal()"><input type="number" class="ri-price" value="${item.price||0}" min="0" step="0.01" oninput="calcRITotal()"><span class="ri-total" style="font-weight:700;color:#11998e;">${fmt((item.qty||1)*(item.price||0))}</span><button type="button" class="remove-item" onclick="removeRIItem(this)">✕</button>`;
+            c.appendChild(r);
+        });
+        calcRITotal();
+        const f = document.getElementById('recurringForm');
+        if (!f.classList.contains('open')) f.classList.add('open');
+        f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }).catch(() => showToast('Network error', 'error'));
+}
+
+function toggleRecurringPause(id, isPaused) {
+    const status = isPaused ? 'active' : 'paused';
+    fetch(`/api/recurring-invoices/${id}`, {
+        method: 'PUT', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ status })
+    }).then(r => r.json()).then(res => {
+        if (res.success) { showToast(isPaused ? 'Recurring resumed!' : 'Recurring paused!'); loadRecurring(); }
+        else showToast(res.message || 'Failed', 'error');
+    }).catch(() => showToast('Network error', 'error'));
+}
+
+function deleteRecurring(id) {
+    if (!confirm('Delete this recurring invoice?')) return;
+    fetch(`/api/recurring-invoices/${id}`, { method: 'DELETE' })
+    .then(r => r.json()).then(res => {
+        if (res.success) { showToast('Recurring invoice deleted'); loadRecurring(); }
+        else showToast(res.message || 'Failed to delete', 'error');
+    }).catch(() => showToast('Network error', 'error'));
+}
+
+function processRecurring() {
+    if (!confirm('Process all pending recurring invoices now?')) return;
+    fetch('/api/recurring-invoices/process', { method: 'POST', headers: {'Content-Type':'application/json'} })
+    .then(r => r.json()).then(res => {
+        if (res.success) { showToast(`Processed! ${res.count||0} invoice(s) created.`); loadRecurring(); }
+        else showToast(res.message || 'Failed to process', 'error');
+    }).catch(() => showToast('Network error', 'error'));
+}
+
+/* ══════════════════════════════════════════
+   INIT
+   ══════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('jeDate').value = todayStr();
+    document.getElementById('btDate').value = todayStr();
+    document.getElementById('riStartDate').value = todayStr();
+    document.getElementById('tbDate').value = todayStr();
+    /* Load Chart of Accounts on page load */
+    loadAccounts();
+});
+</script>
+{% endblock %}

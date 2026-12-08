@@ -1,0 +1,182 @@
+[
+  {
+    "id": 1,
+    "code": 1000,
+    "name": "Cash",
+    "account_type": "asset",
+    "parent_code": null,
+    "description": "Cash on hand",
+    "is_active": true,
+    "created_at": "2026-10-30 22:22:17"
+  },
+  {
+    "id": 2,
+    "code": 1010,
+    "name": "Bank",
+    "account_type": "asset",
+    "parent_code": null,
+    "description": "Bank accounts",
+    "is_active": true,
+    "created_at": "2026-10-30 22:22:17"
+  },
+  {
+    "id": 3,
+    "code": 1100,
+    "name": "Accounts Receivable",
+    "account_type": "asset",
+    "parent_code": null,
+    "description": "Money owed by customers",
+    "is_active": true,
+    "created_at": "2026-10-30 22:22:17"
+  },
+  {
+    "id": 4,
+    "code": 1200,
+    "name": "Inventory",
+    "account_type": "asset",
+    "parent_code": null,
+    "description": "Stock inventory value",
+    "is_active": true,
+    "created_at": "2026-10-30 22:22:17"
+  },
+  {
+    "id": 5,
+    "code": 2000,
+    "name": "Accounts Payable",
+    "account_type": "liability",
+    "parent_code": null,
+    "description": "Money owed to suppliers",
+    "is_active": true,
+    "created_at": "2026-10-30 22:22:17"
+  },
+  {
+    "id": 6,
+    "code": 2100,
+    "name": "Sales Tax Payable",
+    "account_type": "liability",
+    "parent_code": null,
+    "description": "Collected sales tax to be remitted",
+    "is_active": true,
+    "created_at": "2026-10-30 22:22:17"
+  },
+  {
+    "id": 7,
+    "code": 3000,
+    "name": "Owner's Equity",
+    "account_type": "equity",
+    "parent_code": null,
+    "description": "Owner investment in business",
+    "is_active": true,
+    "created_at": "2026-10-30 22:22:17"
+  },
+  {
+    "id": 8,
+    "code": 3100,
+    "name": "Retained Earnings",
+    "account_type": "equity",
+    "parent_code": null,
+    "description": "Accumulated profits retained",
+    "is_active": true,
+    "created_at": "2026-10-30 22:22:17"
+  },
+  {
+    "id": 9,
+    "code": 4000,
+    "name": "Sales Revenue",
+    "account_type": "income",
+    "parent_code": null,
+    "description": "Revenue from grocery sales",
+    "is_active": true,
+    "created_at": "2026-10-30 22:22:17"
+  },
+  {
+    "id": 10,
+    "code": 4100,
+    "name": "Other Income",
+    "account_type": "income",
+    "parent_code": null,
+    "description": "Miscellaneous income",
+    "is_active": true,
+    "created_at": "2026-10-30 22:22:17"
+  },
+  {
+    "id": 11,
+    "code": 5000,
+    "name": "Cost of Goods Sold",
+    "account_type": "expense",
+    "parent_code": null,
+    "description": "Cost of products sold",
+    "is_active": true,
+    "created_at": "2026-10-30 22:22:17"
+  },
+  {
+    "id": 12,
+    "code": 5100,
+    "name": "Rent",
+    "account_type": "expense",
+    "parent_code": null,
+    "description": "Store rent expense",
+    "is_active": true,
+    "created_at": "2026-10-30 22:22:17"
+  },
+  {
+    "id": 13,
+    "code": 5200,
+    "name": "Utilities",
+    "account_type": "expense",
+    "parent_code": null,
+    "description": "Electricity, water, internet",
+    "is_active": true,
+    "created_at": "2026-10-30 22:22:17"
+  },
+  {
+    "id": 14,
+    "code": 5300,
+    "name": "Salaries",
+    "account_type": "expense",
+    "parent_code": null,
+    "description": "Employee salaries and wages",
+    "is_active": true,
+    "created_at": "2026-10-30 22:22:17"
+  },
+  {
+    "id": 15,
+    "code": 5400,
+    "name": "Marketing",
+    "account_type": "expense",
+    "parent_code": null,
+    "description": "Advertising and promotions",
+    "is_active": true,
+    "created_at": "2026-10-30 22:22:17"
+  },
+  {
+    "id": 16,
+    "code": 5500,
+    "name": "Office Supplies",
+    "account_type": "expense",
+    "parent_code": null,
+    "description": "Office and store supplies",
+    "is_active": true,
+    "created_at": "2026-10-30 22:22:17"
+  },
+  {
+    "id": 17,
+    "code": 5900,
+    "name": "Misc Expense",
+    "account_type": "expense",
+    "parent_code": null,
+    "description": "Miscellaneous expenses",
+    "is_active": true,
+    "created_at": "2026-10-30 22:22:17"
+  },
+  {
+    "id": 18,
+    "code": "5600",
+    "name": "Delivery Charges",
+    "account_type": "expense",
+    "parent_code": null,
+    "description": "Delivery and transport costs",
+    "is_active": true,
+    "created_at": "2026-10-30 22:23:50"
+  }
+]

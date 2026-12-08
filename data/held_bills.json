@@ -1,0 +1,58 @@
+[
+  {
+    "id": 1,
+    "hold_number": "HOLD-00001",
+    "customer_name": "jgjgjgj",
+    "phone": "876866576876",
+    "items": [
+      {
+        "product_id": 2,
+        "product": "Cinthol Soap",
+        "qty": 1.0,
+        "unit": "piece",
+        "price": 42.0,
+        "purchase_price": 40.0,
+        "gst_rate": 0.0,
+        "hsn_code": NaN,
+        "item_discount": 0.0,
+        "total": 42.0
+      }
+    ],
+    "note": "Held at 03-10-2026 17:40",
+    "created_at": "2026-10-03 17:40:22"
+  },
+  {
+    "id": 2,
+    "hold_number": "HOLD-00002",
+    "customer_name": "Walk-in Customer",
+    "phone": "",
+    "items": [
+      {
+        "product_id": 3,
+        "product": "Seeragam 50g",
+        "display_name": "சீரகம் 50g",
+        "qty": 4,
+        "unit": "g",
+        "price": 22,
+        "purchase_price": 0,
+        "gst_rate": 0,
+        "hsn_code": "",
+        "total": 88
+      },
+      {
+        "product_id": 1,
+        "product": "Kadalai paruppu",
+        "display_name": "கடலை பருப்பு",
+        "qty": 1,
+        "unit": "kg",
+        "price": 135,
+        "purchase_price": 120,
+        "gst_rate": 0,
+        "hsn_code": "",
+        "total": 135
+      }
+    ],
+    "note": "Held from billing counter",
+    "created_at": "2026-10-29 22:01:09"
+  }
+]

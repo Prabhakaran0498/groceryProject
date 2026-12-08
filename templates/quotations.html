@@ -1,0 +1,937 @@
+{% extends "base.html" %}
+{% block title %}Quotations &mdash; QuickBill India{% endblock %}
+{% block header_title %}Quotations{% endblock %}
+
+{% block extra_head %}
+<style>
+/* ── Shared Page Styles ── */
+.page-header { margin-bottom: 24px; }
+.page-header h1 { font-size: 1.5rem; font-weight: 700; color: #1a1a1a; font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif; }
+.page-header p { font-size: 0.88rem; color: #777; margin-top: 4px; }
+
+/* ── Tabs ── */
+.tabs { display: flex; gap: 0; border-bottom: 2px solid #e0e0e0; margin-bottom: 24px; overflow-x: auto; }
+.tab-btn {
+    padding: 12px 24px; border: none; background: none; font-size: 0.92rem;
+    font-weight: 600; color: #888; cursor: pointer; position: relative;
+    white-space: nowrap; transition: color 0.2s; border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+}
+.tab-btn:hover { color: #11998e; }
+.tab-btn.active { color: #11998e; background: #f0faf8; border-bottom-color: #11998e; }
+.tab-btn.active::after {
+    content: ''; position: absolute; bottom: -2px; left: 0; right: 0;
+    height: 2px; background: #11998e; border-radius: 2px 2px 0 0;
+}
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ── Cards & Forms ── */
+.card {
+    background: #fff; border-radius: 10px; padding: 24px;
+    border: 1px solid #eee; margin-bottom: 20px;
+}
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.form-group { display: flex; flex-direction: column; }
+.form-group label { font-size: 0.72rem; font-weight: 600; color: #999; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.3px; }
+.form-group input, .form-group select, .form-group textarea {
+    padding: 8px 12px; border: 1px solid #e0e0e0; border-radius: 6px;
+    font-size: 0.85rem; outline: none; transition: border-color 0.2s;
+    background: #fafafa; font-family: inherit;
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    border-color: #11998e; background: #fff;
+}
+.btn {
+    padding: 10px 24px; border: none; border-radius: 8px; font-size: 0.9rem;
+    font-weight: 600; cursor: pointer; transition: opacity 0.15s;
+    display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-primary {
+    background: #11998e; color: #fff;
+}
+.btn-primary:hover { opacity: 0.85; }
+.btn-sm { padding: 6px 14px; font-size: 0.8rem; border-radius: 6px; }
+.btn-delete { background: #ffebee; color: #dc3545; }
+.btn-delete:hover { background: #ffcdd2; }
+.btn-cancel { background: #f5f5f5; color: #666; }
+.btn-export { background: #e3f2fd; color: #1565c0; }
+.btn-export:hover { background: #bbdefb; }
+.btn-add-item { background: #e8f5e9; color: #2e7d32; }
+.btn-add-item:hover { background: #c8e6c9; }
+.btn-send { background: #e3f2fd; color: #1565c0; }
+.btn-send:hover { background: #bbdefb; }
+.btn-convert { background: #f3e5f5; color: #7b1fa2; }
+.btn-convert:hover { background: #e1bee7; }
+
+/* ── Tables ── */
+.table-wrapper { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+thead th {
+    background: #fafafa; padding: 12px 14px;
+    text-align: left; font-size: 0.72rem; font-weight: 600; color: #999; text-transform: uppercase;
+    letter-spacing: 0.3px; border-bottom: 1px solid #eee; white-space: nowrap;
+}
+tbody td { padding: 11px 14px; border-bottom: 1px solid #f5f5f5; color: #444; }
+tbody tr:hover { background: #fafafa; }
+
+/* ── Item Row Builder ── */
+.item-rows { margin: 16px 0; }
+.item-row {
+    display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 10px;
+    align-items: center; padding: 8px 0; border-bottom: 1px solid #f5f5f5;
+}
+.item-row input, .item-row select {
+    padding: 8px 12px; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 0.85rem;
+    outline: none;
+}
+.item-row input:focus, .item-row select:focus { border-color: #11998e; }
+.item-row-header {
+    display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 10px;
+    padding: 8px 0; font-weight: 600; font-size: 0.72rem; color: #999;
+    text-transform: uppercase; letter-spacing: 0.3px;
+}
+.remove-item { background: none; border: none; color: #dc3545; font-size: 1.1rem; cursor: pointer; padding: 4px 8px; }
+
+/* ── Product Autocomplete ── */
+.item-name-wrap { position: relative; }
+.prod-ac {
+    position: absolute; top: 100%; left: 0; right: 0; z-index: 200;
+    background: #fff; border: 1px solid #e0e0e0; border-radius: 8px;
+    max-height: 220px; overflow-y: auto; display: none;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+}
+.prod-ac.show { display: block; }
+.prod-ac-item {
+    padding: 8px 12px; cursor: pointer; display: flex;
+    justify-content: space-between; align-items: center;
+    border-bottom: 1px solid #f5f5f5; font-size: 0.85rem;
+}
+.prod-ac-item:last-child { border-bottom: none; }
+.prod-ac-item:hover, .prod-ac-item.active { background: #f0faf8; }
+.prod-ac-item .pac-name { font-weight: 600; color: #1a1a1a; }
+.prod-ac-item .pac-price { font-weight: 700; color: #11998e; white-space: nowrap; }
+
+/* ── Running Total ── */
+.running-total {
+    display: flex; align-items: center; gap: 12px; padding: 14px 18px;
+    background: #fafafa; border: 1px solid #eee; border-radius: 10px;
+    margin: 16px 0;
+}
+.running-total .rt-label { font-weight: 600; color: #555; }
+.running-total .rt-value { font-size: 1.3rem; font-weight: 800; color: #11998e; }
+
+/* ── Status Badges ── */
+.status-badge {
+    display: inline-block; padding: 3px 10px; border-radius: 10px;
+    font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+}
+.status-draft    { background: #f5f5f5; color: #757575; }
+.status-sent     { background: #e3f2fd; color: #1565c0; }
+.status-accepted { background: #e8f5e9; color: #2e7d32; }
+.status-rejected { background: #ffebee; color: #c62828; }
+.status-expired  { background: #fff3e0; color: #e65100; }
+.status-converted { background: #f3e5f5; color: #7b1fa2; }
+
+/* ── Search & Filters ── */
+.filter-bar {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;
+}
+.filter-bar input, .filter-bar select {
+    padding: 8px 12px; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 0.85rem;
+    outline: none; transition: border-color 0.2s;
+}
+.filter-bar input:focus, .filter-bar select:focus { border-color: #11998e; }
+.filter-bar input { min-width: 220px; }
+
+/* ── Toast ── */
+.toast-container { position: fixed; top: 80px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+.toast {
+    padding: 14px 22px; border-radius: 8px; font-size: 0.88rem; font-weight: 500;
+    color: #fff; animation: toastIn 0.35s ease;
+    min-width: 280px; display: flex; align-items: center; gap: 10px;
+}
+.toast.success { background: #11998e; }
+.toast.error { background: #dc3545; }
+@keyframes toastIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes toastOut { from { opacity: 1; } to { opacity: 0; transform: translateX(40px); } }
+
+/* ── Totals Summary ── */
+.totals-summary {
+    display: flex; flex-direction: column; gap: 8px; padding: 14px 18px;
+    background: #fafafa; border: 1px solid #eee; border-radius: 10px; margin: 16px 0;
+    max-width: 340px; margin-left: auto;
+}
+.totals-row { display: flex; justify-content: space-between; font-size: 0.88rem; color: #555; }
+.totals-row.grand { font-weight: 800; font-size: 1.1rem; color: #11998e; border-top: 1px solid #e0e0e0; padding-top: 8px; margin-top: 4px; }
+
+/* ── Action Buttons in Table ── */
+.action-group { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .filter-bar { flex-direction: column; align-items: stretch; }
+    .filter-bar input { min-width: 100%; }
+    .item-row { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .item-row-header { display: none; }
+    .tab-btn { padding: 10px 12px; font-size: 0.78rem; }
+    .totals-summary { max-width: 100%; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>📄 Quotations &amp; Estimates</h1>
+    <p>Create quotations, send estimates to customers, and convert accepted quotes to invoices</p>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Tabs -->
+<div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('create')">🆕 Create Quotation</button>
+    <button class="tab-btn" onclick="switchTab('all')">📋 All Quotations</button>
+    <button class="tab-btn" onclick="switchTab('converted')">🔄 Converted</button>
+</div>
+
+<!-- ═══════ TAB 1: Create Quotation ═══════ -->
+<div class="tab-panel active" id="tab-create">
+    <div class="card">
+        <h3 style="margin-bottom: 18px; color: #1a1a1a;">New Quotation</h3>
+        <form id="quoteForm" onsubmit="event.preventDefault();">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="quoteCustName">Customer Name *</label>
+                    <input type="text" id="quoteCustName" name="customer_name" required
+                           placeholder="Customer full name" list="customerNamesList">
+                    <datalist id="customerNamesList">
+                        {% for c in customers %}
+                        <option value="{{ c.name }}" data-phone="{{ c.phone }}">
+                        {% endfor %}
+                    </datalist>
+                </div>
+                <div class="form-group">
+                    <label for="quoteCustPhone">Phone *</label>
+                    <input type="tel" id="quoteCustPhone" name="customer_phone" required
+                           placeholder="10-digit number" pattern="[0-9]{10}" maxlength="10">
+                </div>
+            </div>
+
+            <!-- Items -->
+            <h4 style="margin: 20px 0 10px; color: #555;">Items</h4>
+            <div class="item-row-header">
+                <span>Product / Description</span><span>Qty</span><span>Unit Price</span><span>Total</span><span></span>
+            </div>
+            <div class="item-rows" id="quoteItems">
+                <div class="item-row" data-idx="0">
+                    <div class="item-name-wrap">
+                        <input type="text" class="item-name" placeholder="Type product name..." autocomplete="off" oninput="onItemNameInput(this)" onkeydown="onItemNameKey(event, this)">
+                        <div class="prod-ac"></div>
+                    </div>
+                    <input type="number" class="item-qty" value="1" min="1" oninput="calcItemRow(this)">
+                    <input type="number" class="item-price" value="0" min="0" step="0.01" oninput="calcItemRow(this)">
+                    <span class="item-total" style="font-weight:700; color:#11998e;">₹0.00</span>
+                    <button type="button" class="remove-item" onclick="removeItemRow(this)">✕</button>
+                </div>
+            </div>
+            <button type="button" class="btn btn-sm btn-add-item" onclick="addItemRow()">➕ Add Item</button>
+
+            <!-- Discount & Totals -->
+            <div class="form-grid" style="margin-top: 16px;">
+                <div class="form-group">
+                    <label for="quoteDiscount">Discount (₹)</label>
+                    <input type="number" id="quoteDiscount" name="discount" value="0" min="0" step="0.01"
+                           placeholder="0.00" oninput="updateQuoteTotal()">
+                </div>
+                <div class="form-group">
+                    <label for="quoteValidity">Validity (Days)</label>
+                    <input type="number" id="quoteValidity" name="validity_days" value="30" min="1" max="365">
+                </div>
+            </div>
+
+            <div class="totals-summary" id="quoteTotals">
+                <div class="totals-row">
+                    <span>Subtotal</span>
+                    <span id="quoteSubtotal">₹0.00</span>
+                </div>
+                <div class="totals-row">
+                    <span>Discount</span>
+                    <span id="quoteDiscountDisplay">- ₹0.00</span>
+                </div>
+                <div class="totals-row grand">
+                    <span>Grand Total</span>
+                    <span id="quoteGrandTotal">₹0.00</span>
+                </div>
+            </div>
+
+            <!-- Notes & Terms -->
+            <div class="form-grid" style="margin-top: 16px;">
+                <div class="form-group">
+                    <label for="quoteNotes">Notes</label>
+                    <textarea id="quoteNotes" name="notes" rows="3"
+                              placeholder="Any additional notes for the customer..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="quoteTerms">Terms &amp; Conditions</label>
+                    <textarea id="quoteTerms" name="terms" rows="3"
+                              placeholder="Payment terms, delivery conditions...">Prices are valid for the period mentioned above. Payment due on delivery.</textarea>
+                </div>
+            </div>
+
+            <div style="margin-top: 20px; display: flex; gap: 12px;">
+                <button type="button" class="btn btn-cancel" onclick="saveQuotation('draft')">📝 Save as Draft</button>
+                <button type="button" class="btn btn-primary" onclick="saveQuotation('sent')">📤 Save &amp; Send</button>
+                <button type="button" class="btn" style="background:#f3e5f5;color:#7b1fa2;" onclick="saveAndPrint()">🖨️ Save &amp; Print</button>
+                <button type="button" class="btn" style="background:#e3f2fd;color:#1565c0;" onclick="printCurrentQuotation()">🖨️ Print Preview</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ═══════ TAB 2: All Quotations ═══════ -->
+<div class="tab-panel" id="tab-all">
+    <div class="card">
+        <div class="filter-bar">
+            <input type="text" id="quoteSearch" placeholder="🔍 Search by customer or quote number..."
+                   oninput="filterQuotations()">
+            <select id="quoteStatusFilter" onchange="filterQuotations()">
+                <option value="">All Status</option>
+                <option value="draft">Draft</option>
+                <option value="sent">Sent</option>
+                <option value="accepted">Accepted</option>
+                <option value="rejected">Rejected</option>
+                <option value="expired">Expired</option>
+                <option value="converted">Converted</option>
+            </select>
+            <button class="btn btn-sm btn-export" onclick="exportQuotationsCSV()">📥 Export CSV</button>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Quote #</th>
+                        <th>Customer</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                        <th>Valid Until</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="quotationsBody">
+                    <tr><td colspan="7" style="text-align:center;padding:40px;color:#aaa;">Loading quotations...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════ TAB 3: Converted ═══════ -->
+<div class="tab-panel" id="tab-converted">
+    <div class="card">
+        <h3 style="margin-bottom: 18px; color: #1a1a1a;">Converted to Invoice</h3>
+        <p style="font-size: 0.88rem; color: #777; margin-bottom: 18px;">
+            Quotations that have been accepted and converted into invoices.
+        </p>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Quote #</th>
+                        <th>Customer</th>
+                        <th>Amount</th>
+                        <th>Converted On</th>
+                        <th>Invoice #</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="convertedBody">
+                    <tr><td colspan="6" style="text-align:center;padding:40px;color:#aaa;">Loading converted quotations...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+/* ── Customer Autofill ── */
+const customers = {{ customers|tojson }};
+const products = {{ products|tojson }};
+
+document.getElementById('quoteCustName').addEventListener('input', function() {
+    const val = this.value.trim();
+    const match = customers.find(c => c.name === val);
+    if (match && match.phone) {
+        document.getElementById('quoteCustPhone').value = match.phone;
+    }
+});
+
+/* ── Product Autocomplete for Item Rows ── */
+let activeAcInput = null;
+let acIdx = -1;
+let acMatches = [];
+
+function onItemNameInput(input) {
+    const q = input.value.trim().toLowerCase();
+    const dropdown = input.closest('.item-name-wrap').querySelector('.prod-ac');
+    if (q.length < 1) { hideItemAc(dropdown); return; }
+
+    acMatches = products.filter(p =>
+        (p.name || '').toLowerCase().includes(q) ||
+        (p.display_name || '').toLowerCase().includes(q) ||
+        (p.product_code || '').toLowerCase().includes(q) ||
+        (p.barcode || '').toLowerCase().includes(q)
+    ).slice(0, 10);
+
+    activeAcInput = input;
+    acIdx = -1;
+
+    if (acMatches.length === 0) { hideItemAc(dropdown); return; }
+
+    dropdown.innerHTML = acMatches.map((p, i) =>
+        `<div class="prod-ac-item${i === acIdx ? ' active' : ''}" onmousedown="selectProduct(${i}, this)">
+            <span class="pac-name">${escHtml(p.name)}${p.display_name && p.display_name !== p.name ? ' <span style="color:#11998e;font-size:0.78rem;">(' + escHtml(p.display_name) + ')</span>' : ''}</span>
+            <span class="pac-price">\u20b9${Number(p.selling_price || 0).toFixed(2)}</span>
+        </div>`
+    ).join('');
+    dropdown.classList.add('show');
+}
+
+function onItemNameKey(e, input) {
+    const dropdown = input.closest('.item-name-wrap').querySelector('.prod-ac');
+    if (!dropdown.classList.contains('show')) return;
+
+    if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        acIdx = Math.min(acIdx + 1, acMatches.length - 1);
+        highlightAcItem(dropdown);
+    } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        acIdx = Math.max(acIdx - 1, -1);
+        highlightAcItem(dropdown);
+    } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (acIdx >= 0 && acMatches[acIdx]) {
+            applyProduct(acMatches[acIdx], input);
+        } else if (acMatches.length > 0) {
+            applyProduct(acMatches[0], input);
+        }
+        hideItemAc(dropdown);
+    } else if (e.key === 'Escape') {
+        hideItemAc(dropdown);
+    }
+}
+
+function highlightAcItem(dropdown) {
+    dropdown.querySelectorAll('.prod-ac-item').forEach((el, i) => {
+        el.classList.toggle('active', i === acIdx);
+    });
+    const active = dropdown.querySelector('.prod-ac-item.active');
+    if (active) active.scrollIntoView({ block: 'nearest' });
+}
+
+function selectProduct(idx, el) {
+    if (acMatches[idx] && activeAcInput) {
+        applyProduct(acMatches[idx], activeAcInput);
+    }
+    const dropdown = el.closest('.prod-ac');
+    hideItemAc(dropdown);
+}
+
+function applyProduct(product, input) {
+    const row = input.closest('.item-row');
+    input.value = product.name;
+    row.querySelector('.item-price').value = product.selling_price || 0;
+    calcItemRow(row.querySelector('.item-price'));
+    // Focus qty so user can adjust
+    row.querySelector('.item-qty').focus();
+    row.querySelector('.item-qty').select();
+}
+
+function hideItemAc(dropdown) {
+    if (dropdown) dropdown.classList.remove('show');
+    acIdx = -1;
+    acMatches = [];
+}
+
+// Close dropdown when clicking outside
+document.addEventListener('click', function(e) {
+    if (!e.target.closest('.item-name-wrap')) {
+        document.querySelectorAll('.prod-ac.show').forEach(d => d.classList.remove('show'));
+    }
+});
+
+/* ── Toast ── */
+function showToast(message, type = 'success') {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = 'toast ' + type;
+    toast.innerHTML = (type === 'success' ? '✅' : '❌') + ' ' + message;
+    container.appendChild(toast);
+    setTimeout(() => { toast.style.animation = 'toastOut 0.3s ease forwards'; setTimeout(() => toast.remove(), 300); }, 3500);
+}
+
+/* ── Tab Switching ── */
+const tabNames = ['create', 'all', 'converted'];
+function switchTab(name) {
+    document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === tabNames.indexOf(name)));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    if (name === 'all') loadQuotations();
+    if (name === 'converted') loadConverted();
+}
+
+/* ── Item Row Calculations ── */
+function calcItemRow(el) {
+    const row = el.closest('.item-row');
+    const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+    const price = parseFloat(row.querySelector('.item-price').value) || 0;
+    row.querySelector('.item-total').textContent = '₹' + (qty * price).toFixed(2);
+    updateQuoteTotal();
+}
+
+function updateQuoteTotal() {
+    let subtotal = 0;
+    document.querySelectorAll('#quoteItems .item-row').forEach(row => {
+        const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+        const price = parseFloat(row.querySelector('.item-price').value) || 0;
+        subtotal += qty * price;
+    });
+    const discount = parseFloat(document.getElementById('quoteDiscount').value) || 0;
+    const grand = Math.max(subtotal - discount, 0);
+
+    document.getElementById('quoteSubtotal').textContent = '₹' + subtotal.toLocaleString('en-IN', { minimumFractionDigits: 2 });
+    document.getElementById('quoteDiscountDisplay').textContent = '- ₹' + discount.toLocaleString('en-IN', { minimumFractionDigits: 2 });
+    document.getElementById('quoteGrandTotal').textContent = '₹' + grand.toLocaleString('en-IN', { minimumFractionDigits: 2 });
+}
+
+function addItemRow() {
+    const container = document.getElementById('quoteItems');
+    const idx = container.children.length;
+    const row = document.createElement('div');
+    row.className = 'item-row';
+    row.dataset.idx = idx;
+    row.innerHTML = `
+        <div class="item-name-wrap">
+            <input type="text" class="item-name" placeholder="Type product name..." autocomplete="off" oninput="onItemNameInput(this)" onkeydown="onItemNameKey(event, this)">
+            <div class="prod-ac"></div>
+        </div>
+        <input type="number" class="item-qty" value="1" min="1" oninput="calcItemRow(this)">
+        <input type="number" class="item-price" value="0" min="0" step="0.01" oninput="calcItemRow(this)">
+        <span class="item-total" style="font-weight:700; color:#11998e;">₹0.00</span>
+        <button type="button" class="remove-item" onclick="removeItemRow(this)">✕</button>
+    `;
+    container.appendChild(row);
+}
+
+function removeItemRow(btn) {
+    const row = btn.closest('.item-row');
+    const container = row.closest('.item-rows');
+    if (container.children.length > 1) {
+        row.remove();
+        updateQuoteTotal();
+    }
+}
+
+/* ── Save Quotation ── */
+function saveQuotation(status) {
+    const custName = document.getElementById('quoteCustName').value.trim();
+    const custPhone = document.getElementById('quoteCustPhone').value.trim();
+    if (!custName || !custPhone) { showToast('Customer name and phone are required', 'error'); return; }
+
+    const items = [];
+    document.querySelectorAll('#quoteItems .item-row').forEach(row => {
+        const name = row.querySelector('.item-name').value.trim();
+        const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+        const price = parseFloat(row.querySelector('.item-price').value) || 0;
+        if (name && qty > 0) {
+            items.push({ name, qty, price });
+        }
+    });
+    if (items.length === 0) { showToast('Add at least one item', 'error'); return; }
+
+    const subtotal = items.reduce((s, i) => s + (i.qty * i.price), 0);
+    const discount = parseFloat(document.getElementById('quoteDiscount').value) || 0;
+    const grand_total = Math.max(subtotal - discount, 0);
+
+    const data = {
+        customer_name: custName,
+        customer_phone: custPhone,
+        items: items,
+        subtotal,
+        discount,
+        grand_total,
+        validity_days: parseInt(document.getElementById('quoteValidity').value) || 30,
+        notes: document.getElementById('quoteNotes').value,
+        terms: document.getElementById('quoteTerms').value,
+        status: status
+    };
+
+    return fetch('/api/quotations/add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (res.id || res.quote_number || res.success) {
+            showToast(status === 'sent' ? 'Quotation sent!' : 'Draft saved!');
+            document.getElementById('quoteForm').reset();
+            const container = document.getElementById('quoteItems');
+            while (container.children.length > 1) container.removeChild(container.lastChild);
+            document.getElementById('quoteDiscount').value = 0;
+            document.getElementById('quoteValidity').value = 30;
+            updateQuoteTotal();
+            return res;
+        } else {
+            showToast(res.message || 'Failed to save quotation', 'error');
+            return null;
+        }
+    })
+    .catch(() => { showToast('Network error', 'error'); return null; });
+}
+
+/* ── Save & Print ── */
+async function saveAndPrint() {
+    const res = await saveQuotation('draft');
+    if (res && res.id) {
+        printQuotation(res.id);
+    }
+}
+
+/* ── Print Current Form (without saving) ── */
+function printCurrentQuotation() {
+    const custName = document.getElementById('quoteCustName').value.trim();
+    if (!custName) { showToast('Enter customer name first', 'error'); return; }
+
+    const items = [];
+    document.querySelectorAll('#quoteItems .item-row').forEach(row => {
+        const name = row.querySelector('.item-name').value.trim();
+        const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+        const price = parseFloat(row.querySelector('.item-price').value) || 0;
+        if (name && qty > 0) items.push({ name, qty, price });
+    });
+    if (items.length === 0) { showToast('Add at least one item', 'error'); return; }
+
+    const q = {
+        quote_number: 'DRAFT',
+        customer_name: custName,
+        customer_phone: document.getElementById('quoteCustPhone').value.trim(),
+        items: items,
+        discount: parseFloat(document.getElementById('quoteDiscount').value) || 0,
+        notes: document.getElementById('quoteNotes').value,
+        terms: document.getElementById('quoteTerms').value,
+        date: new Date().toLocaleDateString('en-IN'),
+        valid_until: '',
+        id: 0,
+    };
+    // Reuse the printQuotation renderer with inline data
+    printQuotationData(q);
+}
+
+/* ── Load Quotations ── */
+let allQuotations = [];
+
+function loadQuotations() {
+    fetch('/api/quotations')
+    .then(r => r.json())
+    .then(res => {
+        allQuotations = res.quotations || res.data || res || [];
+        if (!Array.isArray(allQuotations)) allQuotations = [];
+        renderQuotations(allQuotations);
+    })
+    .catch(() => {
+        document.getElementById('quotationsBody').innerHTML =
+            '<tr><td colspan="7" style="text-align:center;padding:40px;color:#aaa;">Failed to load quotations</td></tr>';
+    });
+}
+
+function renderQuotations(list) {
+    const tbody = document.getElementById('quotationsBody');
+    if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:40px;color:#aaa;">No quotations found</td></tr>';
+        return;
+    }
+    const statusMap = {
+        draft: 'status-draft', sent: 'status-sent', accepted: 'status-accepted',
+        rejected: 'status-rejected', expired: 'status-expired', converted: 'status-converted'
+    };
+    tbody.innerHTML = list.map(q => {
+        const badgeClass = statusMap[q.status] || 'status-draft';
+        let actions = `
+            <button class="btn btn-sm btn-export" onclick="viewQuotation('${q.id}')">👁️ View</button>
+            <button class="btn btn-sm" style="background:#f3e5f5;color:#7b1fa2;" onclick="printQuotation('${q.id}')">🖨️ Print</button>
+            <button class="btn btn-sm btn-send" onclick="sendQuotation('${q.id}')">📤 Send</button>`;
+        if (q.status === 'accepted') {
+            actions += ` <button class="btn btn-sm btn-convert" onclick="convertToInvoice('${q.id}')">🔄 Convert to Invoice</button>`;
+        }
+        if (q.status !== 'converted') {
+            actions += ` <button class="btn btn-sm btn-delete" onclick="deleteQuotation('${q.id}')">🗑️</button>`;
+        }
+        return `<tr class="quote-row" data-id="${q.id}" data-status="${q.status}">
+            <td style="font-weight:600;">${q.quote_number || q.id}</td>
+            <td>${q.customer_name}</td>
+            <td>₹${parseFloat(q.grand_total || q.amount || q.total || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
+            <td><span class="status-badge ${badgeClass}">${q.status}</span></td>
+            <td>${q.date || '—'}</td>
+            <td>${q.valid_until || '—'}</td>
+            <td><div class="action-group">${actions}</div></td>
+        </tr>`;
+    }).join('');
+}
+
+/* ── Filter Quotations ── */
+function filterQuotations() {
+    const q = document.getElementById('quoteSearch').value.toLowerCase();
+    const status = document.getElementById('quoteStatusFilter').value;
+    const filtered = allQuotations.filter(item => {
+        const matchSearch = !q ||
+            (item.customer_name || '').toLowerCase().includes(q) ||
+            (item.quote_number || item.id || '').toString().toLowerCase().includes(q);
+        const matchStatus = !status || item.status === status;
+        return matchSearch && matchStatus;
+    });
+    renderQuotations(filtered);
+}
+
+/* ── View / Print Quotation ── */
+function viewQuotation(id) {
+    window.open('/api/quotations/' + id + '/pdf', '_blank');
+}
+
+function printQuotation(id) {
+    const q = allQuotations.find(x => String(x.id) === String(id));
+    if (!q) { viewQuotation(id); return; }
+    printQuotationData(q);
+}
+
+function printQuotationData(q) {
+    const store = {{ store | tojson }};
+    const storeName = (store && store.name) || 'QuickBill India';
+    const storeAddr = (store && store.address) || '';
+    const storePhone = (store && store.phone) || '';
+    const storeGstin = (store && (store.gst_number || store.gstin)) || '';
+
+    const items = q.items || [];
+    const subtotal = items.reduce((s, i) => s + (i.qty || 0) * (i.price || 0), 0);
+    const discount = parseFloat(q.discount) || 0;
+    const grandTotal = Math.max(subtotal - discount, 0);
+    const dateStr = q.date || new Date().toLocaleDateString('en-IN');
+    const validUntil = q.valid_until || '';
+
+    let itemRows = items.map((item, i) =>
+        `<tr>
+            <td style="padding:6px 8px;border-bottom:1px solid #eee;font-size:12px;">${i + 1}</td>
+            <td style="padding:6px 8px;border-bottom:1px solid #eee;font-size:12px;">${escHtml(item.name || item.product || '')}</td>
+            <td style="padding:6px 8px;border-bottom:1px solid #eee;text-align:center;font-size:12px;">${item.qty || 0}</td>
+            <td style="padding:6px 8px;border-bottom:1px solid #eee;text-align:right;font-size:12px;">${(item.price || 0).toFixed(2)}</td>
+            <td style="padding:6px 8px;border-bottom:1px solid #eee;text-align:right;font-size:12px;font-weight:600;">${((item.qty || 0) * (item.price || 0)).toFixed(2)}</td>
+        </tr>`
+    ).join('');
+
+    const html = `<!DOCTYPE html>
+<html><head><title>Quotation - ${escHtml(q.quote_number || 'DRAFT')}</title>
+<style>
+    @page { margin: 15mm; size: A4; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 13px; color: #333; padding: 20px; }
+    .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #11998e; padding-bottom: 15px; }
+    .header h1 { font-size: 20px; color: #11998e; margin-bottom: 4px; }
+    .header .store-info { font-size: 11px; color: #666; }
+    .doc-title { text-align: center; font-size: 18px; font-weight: 700; color: #1a1a1a; margin: 20px 0 15px; letter-spacing: 2px; text-transform: uppercase; }
+    .meta-grid { display: flex; justify-content: space-between; margin-bottom: 20px; }
+    .meta-box { font-size: 12px; }
+    .meta-box strong { display: block; font-size: 11px; color: #999; text-transform: uppercase; margin-bottom: 3px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
+    thead th { background: #f5f5f5; padding: 8px; font-size: 11px; text-transform: uppercase; color: #666; text-align: left; border-bottom: 2px solid #ddd; }
+    .totals { max-width: 280px; margin-left: auto; margin-bottom: 20px; }
+    .totals .row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 12px; }
+    .totals .row.grand { font-size: 16px; font-weight: 800; color: #11998e; border-top: 2px solid #11998e; padding-top: 8px; margin-top: 4px; }
+    .notes { font-size: 11px; color: #666; margin-top: 15px; padding: 12px; background: #fafafa; border-radius: 6px; }
+    .notes h4 { color: #333; font-size: 12px; margin-bottom: 4px; }
+    .footer { text-align: center; margin-top: 30px; font-size: 10px; color: #999; border-top: 1px solid #eee; padding-top: 10px; }
+</style>
+</head><body>
+    <div class="header">
+        <h1>${escHtml(storeName)}</h1>
+        <div class="store-info">
+            ${storeAddr ? escHtml(storeAddr) + '<br>' : ''}
+            ${storePhone ? 'Ph: ' + escHtml(storePhone) : ''}
+            ${storeGstin ? ' | GSTIN: ' + escHtml(storeGstin) : ''}
+        </div>
+    </div>
+
+    <div class="doc-title">Quotation</div>
+
+    <div class="meta-grid">
+        <div class="meta-box">
+            <strong>Customer</strong>
+            ${escHtml(q.customer_name || '')}
+            ${q.customer_phone ? '<br>Ph: ' + escHtml(q.customer_phone) : ''}
+        </div>
+        <div class="meta-box" style="text-align:right;">
+            <strong>Quote No</strong> ${escHtml(q.quote_number || 'DRAFT')}<br>
+            <strong style="display:inline;">Date:</strong> ${escHtml(dateStr)}
+            ${validUntil ? '<br><strong style="display:inline;">Valid Until:</strong> ' + escHtml(validUntil) : ''}
+        </div>
+    </div>
+
+    <table>
+        <thead><tr>
+            <th style="width:30px;">#</th>
+            <th>Description</th>
+            <th style="width:60px;text-align:center;">Qty</th>
+            <th style="width:90px;text-align:right;">Unit Price</th>
+            <th style="width:100px;text-align:right;">Amount</th>
+        </tr></thead>
+        <tbody>${itemRows}</tbody>
+    </table>
+
+    <div class="totals">
+        <div class="row"><span>Subtotal</span><span>\\u20b9${subtotal.toFixed(2)}</span></div>
+        ${discount > 0 ? '<div class="row"><span>Discount</span><span>- \\u20b9' + discount.toFixed(2) + '</span></div>' : ''}
+        <div class="row grand"><span>Total</span><span>\\u20b9${grandTotal.toFixed(2)}</span></div>
+    </div>
+
+    ${q.notes ? '<div class="notes"><h4>Notes</h4>' + escHtml(q.notes) + '</div>' : ''}
+    ${q.terms ? '<div class="notes" style="margin-top:8px;"><h4>Terms &amp; Conditions</h4>' + escHtml(q.terms) + '</div>' : ''}
+
+    <div class="footer">
+        This is a computer-generated quotation. | ${escHtml(storeName)}
+    </div>
+</body></html>`;
+
+    const w = window.open('', '_blank', 'width=800,height=900');
+    if (w) {
+        w.document.write(html);
+        w.document.close();
+        setTimeout(() => w.print(), 500);
+    }
+}
+
+function escHtml(str) {
+    if (!str) return '';
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+}
+
+/* ── Send Quotation ── */
+function sendQuotation(id) {
+    if (!confirm('Send this quotation to the customer?')) return;
+    fetch('/api/quotations/' + id + '/status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'sent' })
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (res.success || res.ok || res.status === 'sent') {
+            showToast('Quotation sent!');
+            loadQuotations();
+        } else {
+            showToast(res.message || 'Failed to send', 'error');
+        }
+    })
+    .catch(() => showToast('Network error', 'error'));
+}
+
+/* ── Convert to Invoice ── */
+function convertToInvoice(id) {
+    if (!confirm('Convert this quotation to an invoice? This action cannot be undone.')) return;
+    fetch('/api/quotations/' + id + '/convert', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (res.id || res.invoice_number || res.success) {
+            showToast('Quotation converted to invoice!');
+            loadQuotations();
+        } else {
+            showToast(res.message || 'Conversion failed', 'error');
+        }
+    })
+    .catch(() => showToast('Network error', 'error'));
+}
+
+/* ── Delete Quotation ── */
+function deleteQuotation(id) {
+    if (!confirm('Delete this quotation? This cannot be undone.')) return;
+    fetch('/api/quotations/' + id, { method: 'DELETE' })
+    .then(r => r.json())
+    .then(res => {
+        if (res.ok || res.success) {
+            showToast('Quotation deleted');
+            loadQuotations();
+        } else {
+            showToast(res.message || 'Delete failed', 'error');
+        }
+    })
+    .catch(() => showToast('Network error', 'error'));
+}
+
+/* ── Load Converted Quotations ── */
+function loadConverted() {
+    fetch('/api/quotations?status=converted')
+    .then(r => r.json())
+    .then(res => {
+        const list = res.quotations || res.data || res || [];
+        const converted = Array.isArray(list) ? list.filter(q => q.status === 'converted') : [];
+        const tbody = document.getElementById('convertedBody');
+        if (converted.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:40px;color:#aaa;">No converted quotations yet</td></tr>';
+            return;
+        }
+        tbody.innerHTML = converted.map(q => `
+            <tr>
+                <td style="font-weight:600;">${q.quote_number || q.id}</td>
+                <td>${q.customer_name}</td>
+                <td>₹${parseFloat(q.grand_total || q.amount || q.total || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
+                <td>${q.converted_date || q.date || '—'}</td>
+                <td>
+                    ${q.invoice_id
+                        ? '<a href="/invoices" style="color:#11998e;font-weight:600;text-decoration:underline;">' + (q.invoice_number || q.invoice_id) + '</a>'
+                        : '—'}
+                </td>
+                <td>
+                    <button class="btn btn-sm btn-export" onclick="viewQuotation('${q.id}')">👁️ View Quote</button>
+                    ${q.invoice_id ? '<a href="/invoices" class="btn btn-sm btn-primary" style="text-decoration:none;">📄 View Invoice</a>' : ''}
+                </td>
+            </tr>
+        `).join('');
+    })
+    .catch(() => {
+        document.getElementById('convertedBody').innerHTML =
+            '<tr><td colspan="6" style="text-align:center;padding:40px;color:#aaa;">Failed to load converted quotations</td></tr>';
+    });
+}
+
+/* ── Export CSV ── */
+function exportQuotationsCSV() {
+    if (allQuotations.length === 0) { showToast('No data to export', 'error'); return; }
+    let csv = 'Quote #,Customer,Amount,Status,Date,Valid Until\n';
+    allQuotations.forEach(q => {
+        csv += '"' + (q.quote_number || q.id) + '","' + q.customer_name + '",'
+            + (q.grand_total || q.amount || q.total || 0) + ',"' + q.status + '","'
+            + (q.date || '') + '","' + (q.valid_until || '') + '"\n';
+    });
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'quotations_' + new Date().toISOString().slice(0, 10) + '.csv';
+    a.click();
+    showToast('CSV exported!');
+}
+
+/* ── Initial Load ── */
+document.addEventListener('DOMContentLoaded', function() {
+    updateQuoteTotal();
+});
+</script>
+{% endblock %}

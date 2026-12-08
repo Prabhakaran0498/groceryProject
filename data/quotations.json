@@ -1,0 +1,56 @@
+[
+  {
+    "id": 1,
+    "quote_number": "QT-00001",
+    "customer_name": "Test Customer",
+    "customer_phone": "9876543210",
+    "items": [
+      {
+        "name": "Rice 5kg",
+        "qty": 2,
+        "price": 250,
+        "total": 500
+      }
+    ],
+    "subtotal": 500,
+    "discount": 0,
+    "grand_total": 500,
+    "validity_days": 30,
+    "notes": "",
+    "terms": "",
+    "status": "draft",
+    "created_at": "2026-10-30 22:00:54",
+    "valid_until": "2026-11-29",
+    "converted_to": null
+  },
+  {
+    "id": 2,
+    "quote_number": "QT-00002",
+    "customer_name": "Ravi Kumar",
+    "customer_phone": "9876543210",
+    "items": [
+      {
+        "name": "Basmati Rice 5kg",
+        "qty": 2,
+        "price": 350,
+        "total": 700
+      },
+      {
+        "name": "Toor Dal 1kg",
+        "qty": 3,
+        "price": 120,
+        "total": 360
+      }
+    ],
+    "subtotal": 1060,
+    "discount": 60,
+    "grand_total": 1000,
+    "validity_days": 15,
+    "notes": "",
+    "terms": "",
+    "status": "converted",
+    "created_at": "2026-10-30 22:12:28",
+    "valid_until": "2026-11-14",
+    "converted_to": "INV-00002"
+  }
+]

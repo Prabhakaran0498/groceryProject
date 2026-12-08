@@ -1,0 +1,26 @@
+[
+  {
+    "id": 1,
+    "customer_name": "Monthly Customer",
+    "customer_phone": "9876543210",
+    "items": [
+      {
+        "name": "Rice 25kg",
+        "qty": 1,
+        "price": 1500,
+        "total": 1500
+      }
+    ],
+    "subtotal": 1500,
+    "discount": 0,
+    "grand_total": 1500,
+    "frequency": "monthly",
+    "next_date": "2026-11-28",
+    "end_date": null,
+    "notes": "Monthly rice delivery",
+    "status": "active",
+    "invoices_generated": 1,
+    "last_generated": "2026-10-30",
+    "created_at": "2026-10-30 22:25:42"
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "id": 1,
+    "bank_account_id": 1,
+    "date": "2026-10-30",
+    "description": "Customer payment received",
+    "amount": 5000,
+    "txn_type": "deposit",
+    "reference": "INV-00001",
+    "reconciled": false,
+    "journal_entry_id": null,
+    "created_at": "2026-10-30 22:25:42"
+  }
+]

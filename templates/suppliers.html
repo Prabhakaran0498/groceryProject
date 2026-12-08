@@ -1,0 +1,784 @@
+{% extends "base.html" %}
+{% block title %}Suppliers &mdash; QuickBill India{% endblock %}
+{% block header_title %}Suppliers{% endblock %}
+
+{% block extra_head %}
+<style>
+/* ── Shared Page Styles ── */
+.page-header { margin-bottom: 24px; }
+.page-header h1 { font-size: 1.5rem; font-weight: 700; color: #1a1a1a; font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif; }
+.page-header p { font-size: 0.88rem; color: #777; margin-top: 4px; }
+
+/* ── Tabs ── */
+.tabs { display: flex; gap: 0; border-bottom: 2px solid #e0e0e0; margin-bottom: 24px; overflow-x: auto; }
+.tab-btn {
+    padding: 12px 24px; border: none; background: none; font-size: 0.92rem;
+    font-weight: 600; color: #888; cursor: pointer; position: relative;
+    white-space: nowrap; transition: color 0.2s; border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+}
+.tab-btn:hover { color: #11998e; }
+.tab-btn.active { color: #11998e; background: #f0faf8; border-bottom-color: #11998e; }
+.tab-btn.active::after {
+    content: ''; position: absolute; bottom: -2px; left: 0; right: 0;
+    height: 2px; background: #11998e; border-radius: 2px 2px 0 0;
+}
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ── Cards & Forms ── */
+.card {
+    background: #fff; border-radius: 10px; padding: 24px;
+    border: 1px solid #eee; margin-bottom: 20px;
+}
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.form-group { display: flex; flex-direction: column; }
+.form-group label { font-size: 0.72rem; font-weight: 600; color: #999; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.3px; }
+.form-group input, .form-group select, .form-group textarea {
+    padding: 8px 12px; border: 1px solid #e0e0e0; border-radius: 6px;
+    font-size: 0.85rem; outline: none; transition: border-color 0.2s;
+    background: #fafafa; font-family: inherit;
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    border-color: #11998e; background: #fff;
+}
+.btn {
+    padding: 10px 24px; border: none; border-radius: 8px; font-size: 0.9rem;
+    font-weight: 600; cursor: pointer; transition: opacity 0.15s;
+    display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-primary {
+    background: #11998e; color: #fff;
+}
+.btn-primary:hover { opacity: 0.85; }
+.btn-sm { padding: 6px 14px; font-size: 0.8rem; border-radius: 6px; }
+.btn-edit { background: #e8f5e9; color: #2e7d32; }
+.btn-edit:hover { background: #c8e6c9; }
+.btn-delete { background: #ffebee; color: #dc3545; }
+.btn-delete:hover { background: #ffcdd2; }
+.btn-save { background: #11998e; color: #fff; }
+.btn-cancel { background: #f5f5f5; color: #666; }
+.btn-add-item { background: #e8f5e9; color: #2e7d32; }
+.btn-add-item:hover { background: #c8e6c9; }
+
+/* ── Tables ── */
+.table-wrapper { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+thead th {
+    background: #fafafa; padding: 12px 14px;
+    text-align: left; font-size: 0.72rem; font-weight: 600; color: #999; text-transform: uppercase;
+    letter-spacing: 0.3px; border-bottom: 1px solid #eee; white-space: nowrap;
+}
+tbody td { padding: 11px 14px; border-bottom: 1px solid #f5f5f5; color: #444; }
+tbody tr:hover { background: #fafafa; }
+
+/* ── Search ── */
+.search-bar {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;
+}
+.search-bar input {
+    padding: 8px 12px; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 0.85rem;
+    outline: none; min-width: 280px; transition: border-color 0.2s;
+}
+.search-bar input:focus { border-color: #11998e; }
+
+/* ── Inline Edit ── */
+.edit-row input {
+    padding: 6px 10px; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 0.85rem;
+    width: 100%; outline: none;
+}
+.edit-row input:focus { border-color: #11998e; }
+
+/* ── Item Row Builder ── */
+.item-rows { margin: 16px 0; }
+.item-row {
+    display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 10px;
+    align-items: center; padding: 8px 0; border-bottom: 1px solid #f5f5f5;
+}
+.item-row input, .item-row select {
+    padding: 8px 12px; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 0.85rem;
+    outline: none;
+}
+.item-row input:focus, .item-row select:focus { border-color: #11998e; }
+.item-row-header {
+    display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 10px;
+    padding: 8px 0; font-weight: 600; font-size: 0.72rem; color: #999;
+    text-transform: uppercase; letter-spacing: 0.3px;
+}
+.remove-item { background: none; border: none; color: #dc3545; font-size: 1.1rem; cursor: pointer; padding: 4px 8px; }
+
+/* ── Running Total ── */
+.running-total {
+    display: flex; align-items: center; gap: 12px; padding: 14px 18px;
+    background: #fafafa; border: 1px solid #eee; border-radius: 10px; margin: 16px 0;
+}
+.running-total .rt-label { font-weight: 600; color: #555; }
+.running-total .rt-value { font-size: 1.3rem; font-weight: 800; color: #11998e; }
+
+/* ── Balance Colors ── */
+.balance-owed { color: #dc3545; font-weight: 700; }
+.balance-clear { color: #2e7d32; font-weight: 700; }
+
+/* ── Product Search Dropdown ── */
+.product-search-wrap { position: relative; }
+.product-dropdown {
+    position: absolute; top: 100%; left: 0; right: 0; background: #fff;
+    border: 1px solid #11998e; border-top: none; border-radius: 0 0 6px 6px;
+    max-height: 200px; overflow-y: auto; z-index: 100; display: none;
+}
+.product-dropdown.show { display: block; }
+.product-option {
+    padding: 10px 14px; cursor: pointer; font-size: 0.85rem; display: flex;
+    justify-content: space-between; border-bottom: 1px solid #f5f5f5;
+}
+.product-option:hover { background: #fafafa; }
+.product-option .prod-name { font-weight: 600; }
+.product-option .prod-price { color: #11998e; font-weight: 600; }
+
+/* ── Toast ── */
+.toast-container { position: fixed; top: 80px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+.toast {
+    padding: 14px 22px; border-radius: 8px; font-size: 0.88rem; font-weight: 500;
+    color: #fff; animation: toastIn 0.35s ease;
+    min-width: 280px; display: flex; align-items: center; gap: 10px;
+}
+.toast.success { background: #11998e; }
+.toast.error { background: #dc3545; }
+@keyframes toastIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes toastOut { from { opacity: 1; } to { opacity: 0; transform: translateX(40px); } }
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .search-bar input { min-width: 100%; }
+    .item-row { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .item-row-header { display: none; }
+    .tab-btn { padding: 10px 12px; font-size: 0.78rem; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>🚚 Suppliers</h1>
+    <p>Manage suppliers, purchase orders, and payments</p>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Tabs -->
+<div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('list')">📋 Suppliers</button>
+    <button class="tab-btn" onclick="switchTab('add')">➕ Add Supplier</button>
+    <button class="tab-btn" onclick="switchTab('orders')">📦 Purchase Orders</button>
+    <button class="tab-btn" onclick="switchTab('payment')">💰 Record Payment</button>
+    <button class="tab-btn" onclick="switchTab('history')">🕑 Purchase History</button>
+</div>
+
+<!-- ═══════ TAB 1: Supplier List ═══════ -->
+<div class="tab-panel active" id="tab-list">
+    <div class="card">
+        <div class="search-bar">
+            <input type="text" id="suppSearch" placeholder="🔍 Search suppliers..." oninput="filterSuppliers()">
+            <span style="font-size: 0.82rem; color: #999;" id="suppCount">{{ suppliers|length }} supplier{{ 's' if suppliers|length != 1 else '' }}</span>
+        </div>
+        <div class="table-wrapper">
+            <table id="suppTable">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Phone</th>
+                        <th>Email</th>
+                        <th>GST No.</th>
+                        <th>Purchases</th>
+                        <th>Paid</th>
+                        <th>Balance</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="suppTableBody">
+                    {% for s in suppliers %}
+                    {% set balance = (s.total_purchases|default(0)) - (s.total_paid|default(0)) %}
+                    <tr data-id="{{ s.id }}" id="srow-{{ s.id }}">
+                        <td class="s-name" style="font-weight: 600;">{{ s.name }}</td>
+                        <td class="s-phone">{{ s.phone }}</td>
+                        <td class="s-email">{{ s.email or '—' }}</td>
+                        <td class="s-gst" style="font-family: monospace; font-size: 0.82rem;">{{ s.gst_number or '—' }}</td>
+                        <td>₹{{ '{:,.2f}'.format(s.total_purchases|default(0)) }}</td>
+                        <td style="color: #2e7d32;">₹{{ '{:,.2f}'.format(s.total_paid|default(0)) }}</td>
+                        <td class="{{ 'balance-owed' if balance > 0 else 'balance-clear' }}">₹{{ '{:,.2f}'.format(balance) }}</td>
+                        <td>
+                            <div style="display: flex; gap: 6px;">
+                                <button class="btn btn-sm btn-edit" onclick="startEditSupp('{{ s.id }}')">✏️ Edit</button>
+                                <button class="btn btn-sm btn-delete" onclick="deleteSupplier('{{ s.id }}', '{{ s.name }}')">🗑️</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% if not suppliers %}
+                    <tr><td colspan="8" style="text-align: center; padding: 40px; color: #aaa;">No suppliers added yet</td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════ TAB 2: Add Supplier ═══════ -->
+<div class="tab-panel" id="tab-add">
+    <div class="card">
+        <h3 style="margin-bottom: 18px; color: #1a1a1a;">New Supplier</h3>
+        <form id="addSuppForm" onsubmit="addSupplier(event)">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="suppName">Supplier Name *</label>
+                    <input type="text" id="suppName" name="name" required placeholder="Business / person name">
+                </div>
+                <div class="form-group">
+                    <label for="suppPhone">Phone *</label>
+                    <input type="tel" id="suppPhone" name="phone" required placeholder="10-digit number" pattern="[0-9]{10}" maxlength="10">
+                </div>
+                <div class="form-group">
+                    <label for="suppEmail">Email</label>
+                    <input type="email" id="suppEmail" name="email" placeholder="email@example.com">
+                </div>
+                <div class="form-group">
+                    <label for="suppGST">GST Number</label>
+                    <input type="text" id="suppGST" name="gst_number" placeholder="15-character GST" maxlength="15" style="text-transform: uppercase;">
+                </div>
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <label for="suppAddress">Address</label>
+                    <textarea id="suppAddress" name="address" rows="2" placeholder="Full address"></textarea>
+                </div>
+            </div>
+            <div style="margin-top: 20px; display: flex; gap: 12px;">
+                <button type="submit" class="btn btn-primary">➕ Add Supplier</button>
+                <button type="reset" class="btn btn-cancel">Clear</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ═══════ TAB 3: Purchase Orders ═══════ -->
+<div class="tab-panel" id="tab-orders">
+    <div class="card">
+        <h3 style="margin-bottom: 18px; color: #1a1a1a;">Create Purchase Order</h3>
+        <form id="poForm" onsubmit="createPO(event)">
+            <div class="form-group" style="max-width: 400px; margin-bottom: 20px;">
+                <label for="poSupplier">Select Supplier *</label>
+                <select id="poSupplier" name="supplier_id" required>
+                    <option value="">-- Choose supplier --</option>
+                    {% for s in suppliers %}
+                    <option value="{{ s.id }}">{{ s.name }} ({{ s.phone }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <h4 style="margin-bottom: 10px; color: #555;">Items</h4>
+            <div class="item-row-header">
+                <span>Product</span><span>Qty</span><span>Price/Unit</span><span>Total</span><span></span>
+            </div>
+            <div class="item-rows" id="poItems">
+                <div class="item-row" data-idx="0">
+                    <div class="product-search-wrap">
+                        <input type="text" placeholder="Search product..." class="prod-search"
+                               oninput="searchProducts(this)" onfocus="searchProducts(this)">
+                        <div class="product-dropdown"></div>
+                    </div>
+                    <input type="number" class="item-qty" value="1" min="1" oninput="calcPORow(this)">
+                    <input type="number" class="item-price" value="0" min="0" step="0.01" oninput="calcPORow(this)">
+                    <span class="item-total" style="font-weight:700; color:#11998e;">₹0.00</span>
+                    <button type="button" class="remove-item" onclick="removePORow(this)">✕</button>
+                </div>
+            </div>
+            <button type="button" class="btn btn-sm btn-add-item" onclick="addPORow()">➕ Add Item</button>
+
+            <div class="running-total">
+                <span class="rt-label">Order Total:</span>
+                <span class="rt-value" id="poTotal">₹0.00</span>
+            </div>
+
+            <div class="form-grid" style="margin-top: 12px;">
+                <div class="form-group">
+                    <label for="poPaid">Amount Paid (₹)</label>
+                    <input type="number" id="poPaid" name="paid" value="0" min="0" step="0.01" placeholder="0.00">
+                </div>
+            </div>
+
+            <div style="margin-top: 20px;">
+                <button type="submit" class="btn btn-primary">📦 Create Purchase Order</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ═══════ TAB 4: Record Payment ═══════ -->
+<div class="tab-panel" id="tab-payment">
+    <div class="card">
+        <h3 style="margin-bottom: 18px; color: #1a1a1a;">Record Supplier Payment</h3>
+        <form id="suppPayForm" onsubmit="recordSuppPayment(event)">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="paySuppSelect">Select Supplier *</label>
+                    <select id="paySuppSelect" name="supplier_id" required onchange="showSuppBalance()">
+                        <option value="">-- Choose supplier --</option>
+                        {% for s in suppliers %}
+                        {% set balance = (s.total_purchases|default(0)) - (s.total_paid|default(0)) %}
+                        <option value="{{ s.id }}" data-balance="{{ balance }}">
+                            {{ s.name }} — Balance: ₹{{ '{:,.2f}'.format(balance) }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="suppPayAmount">Payment Amount (₹) *</label>
+                    <input type="number" id="suppPayAmount" name="amount" required min="0.01" step="0.01" placeholder="0.00">
+                </div>
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <label for="suppPayNote">Note</label>
+                    <textarea id="suppPayNote" name="note" rows="2" placeholder="Optional payment note"></textarea>
+                </div>
+            </div>
+            <div id="suppBalanceInfo" style="display: none; margin: 12px 0; padding: 12px 18px; background: #fff3e0; border-radius: 8px; font-size: 0.88rem;">
+                Outstanding Balance: <strong id="suppBalanceValue">₹0.00</strong>
+            </div>
+            <div style="margin-top: 20px;">
+                <button type="submit" class="btn btn-primary">💰 Record Payment</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ═══════ TAB 5: Purchase History ═══════ -->
+<div class="tab-panel" id="tab-history">
+    <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+            <h3 style="color: #1a1a1a;">Purchase History</h3>
+            <button class="btn btn-sm btn-export no-print" onclick="window.print()">🖨️ Print</button>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Supplier</th>
+                        <th>Items</th>
+                        <th>Total</th>
+                        <th>Paid</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in purchases %}
+                    <tr>
+                        <td style="font-weight: 600;">{{ p.supplier_name }}</td>
+                        <td>
+                            {% if p.items %}
+                                {% for item in p.items %}
+                                <span style="display: inline-block; background: #f0faf7; padding: 2px 8px; border-radius: 4px; margin: 2px; font-size: 0.8rem;">
+                                    {{ item.name }} ×{{ item.qty }}
+                                </span>
+                                {% endfor %}
+                            {% else %}
+                            —
+                            {% endif %}
+                        </td>
+                        <td style="font-weight: 600;">₹{{ '{:,.2f}'.format(p.total) }}</td>
+                        <td style="color: #2e7d32;">₹{{ '{:,.2f}'.format(p.paid|default(0)) }}</td>
+                        <td>{{ p.date }}</td>
+                    </tr>
+                    {% endfor %}
+                    {% if not purchases %}
+                    <tr><td colspan="5" style="text-align: center; padding: 40px; color: #aaa;">No purchase orders recorded</td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+/* ── Products Data ── */
+const products = {{ products|tojson }};
+
+/* ── Toast ── */
+function showToast(message, type = 'success') {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = 'toast ' + type;
+    toast.innerHTML = (type === 'success' ? '✅' : '❌') + ' ' + message;
+    container.appendChild(toast);
+    setTimeout(() => { toast.style.animation = 'toastOut 0.3s ease forwards'; setTimeout(() => toast.remove(), 300); }, 3500);
+}
+
+/* ── Tab Switching ── */
+const tabNames = ['list', 'add', 'orders', 'payment', 'history'];
+function switchTab(name) {
+    document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === tabNames.indexOf(name)));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+}
+
+/* ── Filter Suppliers ── */
+function filterSuppliers() {
+    const q = document.getElementById('suppSearch').value.toLowerCase();
+    const rows = document.querySelectorAll('#suppTableBody tr[data-id]');
+    let count = 0;
+    rows.forEach(row => {
+        const show = row.textContent.toLowerCase().includes(q);
+        row.style.display = show ? '' : 'none';
+        if (show) count++;
+    });
+    document.getElementById('suppCount').textContent = count + ' supplier' + (count !== 1 ? 's' : '');
+}
+
+/* ── Add Supplier ── */
+function addSupplier(e) {
+    e.preventDefault();
+    const form = document.getElementById('addSuppForm');
+    const data = Object.fromEntries(new FormData(form));
+    fetch('/api/suppliers/add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (res.id || res.success) {
+            showToast('Supplier added!');
+            form.reset();
+            setTimeout(() => location.reload(), 800);
+        } else {
+            showToast(res.message || 'Failed', 'error');
+        }
+    })
+    .catch(() => showToast('Network error', 'error'));
+}
+
+/* ── Inline Edit Supplier ── */
+function startEditSupp(id) {
+    const row = document.getElementById('srow-' + id);
+    const name = row.querySelector('.s-name').textContent.trim();
+    const phone = row.querySelector('.s-phone').textContent.trim();
+    const email = row.querySelector('.s-email').textContent.trim();
+    const gst = row.querySelector('.s-gst').textContent.trim();
+
+    row.classList.add('edit-row');
+    row.querySelector('.s-name').innerHTML = '<input type="text" value="' + name + '" class="edit-name">';
+    row.querySelector('.s-phone').innerHTML = '<input type="tel" value="' + phone + '" class="edit-phone" maxlength="10">';
+    row.querySelector('.s-email').innerHTML = '<input type="email" value="' + (email === '—' ? '' : email) + '" class="edit-email">';
+    row.querySelector('.s-gst').innerHTML = '<input type="text" value="' + (gst === '—' ? '' : gst) + '" class="edit-gst" maxlength="15">';
+
+    const actionsCell = row.querySelector('td:last-child');
+    actionsCell.innerHTML = '<div style="display:flex;gap:6px;"><button class="btn btn-sm btn-save" onclick="saveEditSupp(\'' + id + '\')">💾 Save</button><button class="btn btn-sm btn-cancel" onclick="location.reload()">✖</button></div>';
+}
+
+function saveEditSupp(id) {
+    const row = document.getElementById('srow-' + id);
+    const data = {
+        name: row.querySelector('.edit-name').value,
+        phone: row.querySelector('.edit-phone').value,
+        email: row.querySelector('.edit-email').value,
+        gst_number: row.querySelector('.edit-gst').value
+    };
+    fetch('/api/suppliers/' + id, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (res.ok || res.success) {
+            showToast('Supplier updated!');
+            setTimeout(() => location.reload(), 800);
+        } else {
+            showToast(res.message || 'Update failed', 'error');
+        }
+    })
+    .catch(() => showToast('Network error', 'error'));
+}
+
+function deleteSupplier(id, name) {
+    if (!confirm('Delete supplier "' + name + '"?')) return;
+    fetch('/api/suppliers/' + id, { method: 'DELETE' })
+    .then(r => r.json())
+    .then(res => {
+        if (res.ok || res.success) {
+            showToast('Supplier deleted');
+            document.getElementById('srow-' + id).remove();
+        } else {
+            showToast(res.message || 'Delete failed', 'error');
+        }
+    })
+    .catch(() => showToast('Network error', 'error'));
+}
+
+/* ── Product Search ── */
+function searchProducts(input) {
+    const wrap = input.closest('.product-search-wrap');
+    const dropdown = wrap.querySelector('.product-dropdown');
+    const q = input.value.toLowerCase();
+    if (q.length < 1) { dropdown.classList.remove('show'); return; }
+
+    const matches = products.filter(p => p.name.toLowerCase().includes(q)).slice(0, 8);
+    if (matches.length === 0) { dropdown.classList.remove('show'); return; }
+
+    dropdown.innerHTML = '';
+    matches.forEach(p => {
+        const opt = document.createElement('div');
+        opt.className = 'product-option';
+        opt.innerHTML = '<span class="prod-name">' + p.name + '</span><span class="prod-price">₹' + (p.price || 0).toFixed(2) + '</span>';
+        opt.onclick = () => {
+            input.value = p.name;
+            const row = input.closest('.item-row');
+            row.querySelector('.item-price').value = p.price || 0;
+            row.dataset.productId = p.id;
+            dropdown.classList.remove('show');
+            calcPORow(row.querySelector('.item-qty'));
+        };
+        dropdown.appendChild(opt);
+    });
+    dropdown.classList.add('show');
+}
+
+document.addEventListener('click', e => {
+    if (!e.target.closest('.product-search-wrap'))
+        document.querySelectorAll('.product-dropdown').forEach(d => d.classList.remove('show'));
+});
+
+/* ── PO Item Rows ── */
+function calcPORow(el) {
+    const row = el.closest('.item-row');
+    const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+    const price = parseFloat(row.querySelector('.item-price').value) || 0;
+    row.querySelector('.item-total').textContent = '₹' + (qty * price).toFixed(2);
+    updatePOTotal();
+}
+
+function updatePOTotal() {
+    let total = 0;
+    document.querySelectorAll('#poItems .item-row').forEach(row => {
+        const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+        const price = parseFloat(row.querySelector('.item-price').value) || 0;
+        total += qty * price;
+    });
+    document.getElementById('poTotal').textContent = '₹' + total.toLocaleString('en-IN', { minimumFractionDigits: 2 });
+}
+
+function addPORow() {
+    const container = document.getElementById('poItems');
+    const idx = container.children.length;
+    const row = document.createElement('div');
+    row.className = 'item-row';
+    row.dataset.idx = idx;
+    row.innerHTML = `
+        <div class="product-search-wrap">
+            <input type="text" placeholder="Search product..." class="prod-search"
+                   oninput="searchProducts(this)" onfocus="searchProducts(this)">
+            <div class="product-dropdown"></div>
+        </div>
+        <input type="number" class="item-qty" value="1" min="1" oninput="calcPORow(this)">
+        <input type="number" class="item-price" value="0" min="0" step="0.01" oninput="calcPORow(this)">
+        <span class="item-total" style="font-weight:700; color:#11998e;">₹0.00</span>
+        <button type="button" class="remove-item" onclick="removePORow(this)">✕</button>
+    `;
+    container.appendChild(row);
+}
+
+function removePORow(btn) {
+    const row = btn.closest('.item-row');
+    const container = row.closest('.item-rows');
+    if (container.children.length > 1) { row.remove(); updatePOTotal(); }
+}
+
+/* ── Create Purchase Order ── */
+function createPO(e) {
+    e.preventDefault();
+    const items = [];
+    document.querySelectorAll('#poItems .item-row').forEach(row => {
+        const name = row.querySelector('.prod-search').value.trim();
+        const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+        const price = parseFloat(row.querySelector('.item-price').value) || 0;
+        if (name && qty > 0) items.push({ name, qty, price, product_id: row.dataset.productId || null });
+    });
+    if (items.length === 0) { showToast('Add at least one item', 'error'); return; }
+
+    const data = {
+        supplier_id: document.getElementById('poSupplier').value,
+        items, paid: parseFloat(document.getElementById('poPaid').value) || 0
+    };
+
+    fetch('/api/purchases/add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (res.id || res.success) { showToast('Purchase order created!'); printPurchaseOrder(res); setTimeout(() => location.reload(), 1200); }
+        else showToast(res.message || 'Failed', 'error');
+    })
+    .catch(() => showToast('Network error', 'error'));
+}
+
+/* ── Supplier Payment ── */
+function showSuppBalance() {
+    const sel = document.getElementById('paySuppSelect');
+    const opt = sel.options[sel.selectedIndex];
+    const info = document.getElementById('suppBalanceInfo');
+    if (opt.dataset.balance) {
+        info.style.display = 'block';
+        document.getElementById('suppBalanceValue').textContent = '₹' + parseFloat(opt.dataset.balance).toLocaleString('en-IN', { minimumFractionDigits: 2 });
+    } else { info.style.display = 'none'; }
+}
+
+function recordSuppPayment(e) {
+    e.preventDefault();
+    const suppId = document.getElementById('paySuppSelect').value;
+    if (!suppId) { showToast('Select a supplier', 'error'); return; }
+    const data = {
+        amount: parseFloat(document.getElementById('suppPayAmount').value),
+        note: document.getElementById('suppPayNote').value
+    };
+    fetch('/api/suppliers/' + suppId + '/pay', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (res.ok || res.success) {
+            showToast('Payment recorded!');
+            const sel = document.getElementById('paySuppSelect');
+            const suppName = sel.options[sel.selectedIndex].textContent.split('—')[0].trim();
+            printPaymentReceipt({
+                supplier_name: suppName,
+                amount: parseFloat(document.getElementById('suppPayAmount').value),
+                payment_method: 'Cash',
+                note: document.getElementById('suppPayNote').value,
+                date: new Date().toLocaleDateString('en-IN')
+            });
+            setTimeout(() => location.reload(), 1200);
+        }
+        else showToast(res.message || 'Failed', 'error');
+    })
+    .catch(() => showToast('Network error', 'error'));
+}
+
+/* ── Print Purchase Order ── */
+function printPurchaseOrder(po) {
+    const storeName = 'QuickBill India';
+    const supplierSel = document.getElementById('poSupplier');
+    const supplierName = supplierSel.options[supplierSel.selectedIndex].textContent.trim();
+    const dateStr = new Date().toLocaleDateString('en-IN');
+    const poNumber = po.po_number || po.id || 'PO-' + Date.now();
+
+    const items = [];
+    document.querySelectorAll('#poItems .item-row').forEach(row => {
+        const name = row.querySelector('.prod-search').value.trim();
+        const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+        const price = parseFloat(row.querySelector('.item-price').value) || 0;
+        if (name && qty > 0) items.push({ name, qty, price });
+    });
+
+    let grandTotal = items.reduce((s, i) => s + (i.qty * i.price), 0);
+
+    let itemRows = items.map((item, i) =>
+        `<tr>
+            <td style="padding:8px 10px;border-bottom:1px solid #eee;font-size:12px;">${i + 1}</td>
+            <td style="padding:8px 10px;border-bottom:1px solid #eee;font-size:12px;">${item.name}</td>
+            <td style="padding:8px 10px;border-bottom:1px solid #eee;text-align:center;font-size:12px;">${item.qty}</td>
+            <td style="padding:8px 10px;border-bottom:1px solid #eee;text-align:right;font-size:12px;">₹${item.price.toFixed(2)}</td>
+            <td style="padding:8px 10px;border-bottom:1px solid #eee;text-align:right;font-size:12px;font-weight:600;">₹${(item.qty * item.price).toFixed(2)}</td>
+        </tr>`
+    ).join('');
+
+    const html = `<!DOCTYPE html>
+<html><head><title>Purchase Order - ${poNumber}</title>
+<style>
+    @page { margin: 15mm; size: A4; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 13px; color: #333; padding: 20px; }
+    .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #11998e; padding-bottom: 15px; }
+    .header h1 { font-size: 20px; color: #11998e; margin-bottom: 4px; }
+    .doc-title { text-align: center; font-size: 18px; font-weight: 700; color: #1a1a1a; margin: 20px 0 15px; letter-spacing: 2px; text-transform: uppercase; }
+    .meta-grid { display: flex; justify-content: space-between; margin-bottom: 20px; }
+    .meta-box { font-size: 12px; }
+    .meta-box strong { display: block; font-size: 11px; color: #999; text-transform: uppercase; margin-bottom: 3px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
+    thead th { background: #f5f5f5; padding: 8px; font-size: 11px; text-transform: uppercase; color: #666; text-align: left; border-bottom: 2px solid #ddd; }
+    .totals { max-width: 280px; margin-left: auto; margin-bottom: 20px; }
+    .totals .row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 12px; }
+    .totals .row.grand { font-size: 16px; font-weight: 800; color: #11998e; border-top: 2px solid #11998e; padding-top: 8px; margin-top: 4px; }
+    .footer { text-align: center; margin-top: 30px; font-size: 10px; color: #999; border-top: 1px solid #eee; padding-top: 10px; }
+</style>
+</head><body>
+    <div class="header"><h1>${storeName}</h1></div>
+    <div class="doc-title">Purchase Order</div>
+    <div class="meta-grid">
+        <div class="meta-box"><strong>Supplier</strong>${supplierName}</div>
+        <div class="meta-box" style="text-align:right;">
+            <strong>PO No</strong>${poNumber}<br>
+            <strong style="display:inline;">Date:</strong> ${dateStr}
+        </div>
+    </div>
+    <table>
+        <thead><tr>
+            <th style="width:30px;">#</th><th>Product</th>
+            <th style="width:60px;text-align:center;">Qty</th>
+            <th style="width:90px;text-align:right;">Price</th>
+            <th style="width:100px;text-align:right;">Total</th>
+        </tr></thead>
+        <tbody>${itemRows}</tbody>
+    </table>
+    <div class="totals">
+        <div class="row grand"><span>Grand Total</span><span>₹${grandTotal.toFixed(2)}</span></div>
+    </div>
+    <div class="footer">This is a computer-generated purchase order. | ${storeName}</div>
+</body></html>`;
+
+    const w = window.open('', '_blank', 'width=800,height=900');
+    if (w) { w.document.write(html); w.document.close(); setTimeout(() => w.print(), 500); }
+}
+
+/* ── Print Payment Receipt ── */
+function printPaymentReceipt(data) {
+    const storeName = 'QuickBill India';
+    const dateStr = data.date || new Date().toLocaleDateString('en-IN');
+
+    const html = `<!DOCTYPE html>
+<html><head><title>Payment Receipt</title>
+<style>
+    @page { margin: 15mm; size: A4; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 13px; color: #333; padding: 20px; }
+    .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #11998e; padding-bottom: 15px; }
+    .header h1 { font-size: 20px; color: #11998e; margin-bottom: 4px; }
+    .doc-title { text-align: center; font-size: 18px; font-weight: 700; color: #1a1a1a; margin: 20px 0 15px; letter-spacing: 2px; text-transform: uppercase; }
+    .detail-grid { max-width: 400px; margin: 20px auto; }
+    .detail-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #eee; font-size: 13px; }
+    .detail-row .label { color: #999; font-weight: 600; text-transform: uppercase; font-size: 11px; }
+    .detail-row .value { font-weight: 700; color: #1a1a1a; }
+    .detail-row.total .value { font-size: 1.3rem; color: #11998e; }
+    .footer { text-align: center; margin-top: 30px; font-size: 10px; color: #999; border-top: 1px solid #eee; padding-top: 10px; }
+</style>
+</head><body>
+    <div class="header"><h1>${storeName}</h1></div>
+    <div class="doc-title">Payment Receipt</div>
+    <div class="detail-grid">
+        <div class="detail-row"><span class="label">Supplier</span><span class="value">${data.supplier_name || '—'}</span></div>
+        <div class="detail-row"><span class="label">Date</span><span class="value">${dateStr}</span></div>
+        <div class="detail-row total"><span class="label">Amount Paid</span><span class="value">₹${(data.amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span></div>
+        <div class="detail-row"><span class="label">Payment Method</span><span class="value">${data.payment_method || 'Cash'}</span></div>
+        ${data.note ? '<div class="detail-row"><span class="label">Note</span><span class="value">' + data.note + '</span></div>' : ''}
+    </div>
+    <div class="footer">This is a computer-generated payment receipt. | ${storeName}</div>
+</body></html>`;
+
+    const w = window.open('', '_blank', 'width=800,height=600');
+    if (w) { w.document.write(html); w.document.close(); setTimeout(() => w.print(), 500); }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,1195 @@
+{% extends "base.html" %}
+{% block title %}QuickBill - Inventory Management{% endblock %}
+{% block header_title %}Inventory{% endblock %}
+
+{% block extra_head %}
+<style>
+    /* ── Inventory Page Styles ── */
+    .inv-wrap { max-width: 1280px; margin: 0 auto; }
+    .page-title { font-size: 1.4rem; font-weight: 700; color: #1a1a1a; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+
+    /* ── Tabs ── */
+    .tab-bar {
+        display: flex; gap: 0; background: #fff; border-radius: 10px 10px 0 0;
+        border: 1px solid #eee; border-bottom: 2px solid #e0e0e0;
+        overflow-x: auto;
+    }
+    .tab-btn {
+        padding: 14px 22px; font-size: 0.88rem; font-weight: 600;
+        color: #999; background: none; border: none; cursor: pointer;
+        border-bottom: 2px solid transparent; transition: all 0.2s;
+        white-space: nowrap; display: flex; align-items: center; gap: 7px;
+    }
+    .tab-btn:hover { color: #11998e; background: #f0faf8; }
+    .tab-btn.active {
+        color: #11998e; border-bottom-color: #11998e;
+        background: #f0faf8;
+    }
+    .tab-content {
+        display: none; background: #fff; border-radius: 0 0 10px 10px;
+        border: 1px solid #eee; border-top: none; padding: 24px;
+        min-height: 400px;
+    }
+    .tab-content.active { display: block; }
+
+    /* ── Form Elements ── */
+    .form-grid {
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 16px; margin-bottom: 20px;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+    .form-group label {
+        font-size: 0.72rem; font-weight: 600; color: #999;
+        text-transform: uppercase; letter-spacing: 0.3px;
+    }
+    .form-group input, .form-group select, .form-group textarea {
+        padding: 8px 12px; border: 1px solid #e0e0e0; border-radius: 6px;
+        font-size: 0.85rem; background: #fff; outline: none;
+        transition: border-color 0.2s;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+        border-color: #11998e;
+    }
+    .form-group .hint { font-size: 0.7rem; color: #aaa; margin-top: 2px; }
+    .margin-display {
+        padding: 8px 14px; border-radius: 6px; font-size: 0.85rem;
+        font-weight: 600; text-align: center; margin-top: 6px;
+    }
+    .margin-positive { background: #d4edda; color: #155724; }
+    .margin-negative { background: #f8d7da; color: #721c24; }
+    .margin-zero { background: #e2e3e5; color: #383d41; }
+
+    /* ── Buttons ── */
+    .btn {
+        padding: 10px 22px; border: none; border-radius: 6px;
+        font-size: 0.9rem; font-weight: 600; cursor: pointer;
+        transition: opacity 0.15s;
+        display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn:active { opacity: 0.9; }
+    .btn-primary { background: #11998e; color: #fff; }
+    .btn-danger { background: #dc3545; color: #fff; }
+    .btn-secondary { background: #6c757d; color: #fff; }
+    .btn-info { background: #2563eb; color: #fff; }
+    .btn-sm { padding: 6px 14px; font-size: 0.8rem; }
+
+    /* ── Tables ── */
+    .data-table {
+        width: 100%; border-collapse: collapse; font-size: 0.85rem;
+    }
+    .data-table thead { background: #fafafa; }
+    .data-table th {
+        padding: 10px 12px; font-size: 0.72rem; font-weight: 600;
+        color: #999; text-align: left; text-transform: uppercase;
+        letter-spacing: 0.3px; cursor: pointer; white-space: nowrap;
+        user-select: none; position: relative;
+    }
+    .data-table th:hover { color: #11998e; }
+    .data-table th .sort-arrow { font-size: 0.65rem; margin-left: 3px; opacity: 0.4; }
+    .data-table th.sorted .sort-arrow { opacity: 1; color: #11998e; }
+    .data-table td {
+        padding: 8px 12px; border-bottom: 1px solid #f5f5f5;
+        vertical-align: middle;
+    }
+    .data-table tbody tr:nth-child(even) { background: #fafafa; }
+    .data-table tbody tr:hover { background: #f0faf8; }
+    .data-table tbody tr.out-of-stock { background: #fff0f0; }
+    .data-table tbody tr.out-of-stock:hover { background: #ffe5e5; }
+    .data-table tbody tr.low-stock { background: #fffce5; }
+    .data-table tbody tr.low-stock:hover { background: #fff8cc; }
+
+    .stock-badge {
+        display: inline-block; padding: 2px 8px; border-radius: 10px;
+        font-size: 0.75rem; font-weight: 600;
+    }
+    .stock-ok { background: #d4edda; color: #155724; }
+    .stock-low { background: #fff3cd; color: #856404; }
+    .stock-out { background: #f8d7da; color: #721c24; }
+
+    /* ── Filter Row ── */
+    .filter-row {
+        display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;
+        align-items: flex-end;
+    }
+    .filter-row .form-group { min-width: 180px; }
+    .filter-row .form-group input, .filter-row .form-group select {
+        padding: 8px 12px; font-size: 0.85rem;
+    }
+
+    /* ── Product Selector ── */
+    .product-selector {
+        position: relative; margin-bottom: 18px; max-width: 500px;
+    }
+    .product-selector input {
+        width: 100%; padding: 8px 12px; border: 1px solid #e0e0e0;
+        border-radius: 6px; font-size: 0.85rem; outline: none;
+        transition: border-color 0.2s;
+    }
+    .product-selector input:focus { border-color: #11998e; }
+    .product-selector .ps-dropdown {
+        position: absolute; top: 100%; left: 0; right: 0; z-index: 100;
+        background: #fff; border: 1px solid #eee; border-radius: 6px;
+        max-height: 250px; overflow-y: auto; display: none;
+    }
+    .product-selector .ps-dropdown.show { display: block; }
+    .product-selector .ps-item {
+        padding: 8px 14px; cursor: pointer; font-size: 0.88rem;
+        border-bottom: 1px solid #f5f5f5; display: flex;
+        justify-content: space-between; align-items: center;
+    }
+    .product-selector .ps-item:last-child { border-bottom: none; }
+    .product-selector .ps-item:hover { background: #f0faf8; }
+    .product-selector .ps-item .ps-stock { font-size: 0.75rem; color: #999; }
+
+    /* ── Info Card ── */
+    .info-card {
+        background: #f0faf8; border: 1px solid #eee; border-radius: 10px;
+        padding: 14px 18px; margin-bottom: 18px;
+    }
+    .info-card .ic-label { font-size: 0.72rem; color: #999; text-transform: uppercase; font-weight: 600; letter-spacing: 0.3px; }
+    .info-card .ic-value { font-size: 1.3rem; font-weight: 700; color: #11998e; }
+
+    /* ── Wastage Table ── */
+    .summary-stat {
+        display: inline-flex; align-items: center; gap: 8px;
+        background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24;
+        padding: 8px 16px; border-radius: 6px; font-weight: 600;
+        font-size: 0.88rem; margin-bottom: 14px;
+    }
+
+    /* ── Toast ── */
+    .toast-container {
+        position: fixed; bottom: 24px; right: 24px; z-index: 9999;
+        display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+    }
+    .toast {
+        padding: 12px 22px; border-radius: 8px; font-size: 0.88rem;
+        font-weight: 500; color: #fff; opacity: 0; transform: translateX(40px);
+        transition: all 0.35s ease; pointer-events: auto;
+    }
+    .toast.show { opacity: 1; transform: translateX(0); }
+    .toast.success { background: #11998e; }
+    .toast.error { background: #dc3545; }
+    .toast.info { background: #2563eb; }
+
+    /* ── Barcode Labels ── */
+    .label-preview {
+        display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px;
+        padding: 16px; background: #fafafa; border-radius: 6px; border: 1px dashed #e0e0e0;
+    }
+    .barcode-label {
+        border: 1px solid #eee; border-radius: 6px; padding: 10px;
+        text-align: center; background: #fff; width: 200px;
+    }
+    .barcode-label .bl-name { font-size: 0.78rem; font-weight: 600; margin-bottom: 4px; }
+    .barcode-label .bl-price { font-size: 0.85rem; font-weight: 700; color: #11998e; }
+    .barcode-label img { max-width: 180px; height: auto; }
+
+    /* ── Responsive ── */
+    @media (max-width: 768px) {
+        .tab-bar { gap: 0; }
+        .tab-btn { padding: 10px 14px; font-size: 0.8rem; }
+        .form-grid { grid-template-columns: 1fr; }
+        .filter-row { flex-direction: column; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="inv-wrap">
+
+    <div class="page-title">📦 Inventory Management</div>
+
+    <!-- ── Tab Bar ── -->
+    <div class="tab-bar" id="tabBar">
+        <button class="tab-btn active" onclick="switchTab('addProduct', this)">➕ Add Product</button>
+        <button class="tab-btn" onclick="switchTab('viewInventory', this)">📋 View Inventory</button>
+        <button class="tab-btn" onclick="switchTab('editDelete', this)">✏️ Edit / Delete</button>
+        <button class="tab-btn" onclick="switchTab('stockAdjust', this)">📊 Stock Adjustment</button>
+        <button class="tab-btn" onclick="switchTab('wastage', this)">🗑️ Wastage</button>
+        <button class="tab-btn" onclick="switchTab('barcodeLabels', this)">🏷️ Barcode Labels</button>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════ -->
+    <!--  TAB 1: ADD PRODUCT                             -->
+    <!-- ═══════════════════════════════════════════════ -->
+    <div class="tab-content active" id="tab-addProduct">
+        <h3 style="margin-bottom:18px;color:#333;">Add New Product</h3>
+
+        <div class="form-grid" id="addProductForm">
+            <div class="form-group">
+                <label>Product Name *</label>
+                <input type="text" id="ap_name" placeholder="e.g. Toor Dal" required>
+            </div>
+            <div class="form-group">
+                <label>Product Code</label>
+                <input type="text" id="ap_product_code" placeholder="Auto-generated if empty">
+                <span class="hint">Leave blank for auto code</span>
+            </div>
+            <div class="form-group">
+                <label>Category</label>
+                <select id="ap_category">
+                    {% for cat in categories %}
+                    <option value="{{ cat }}">{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Unit</label>
+                <select id="ap_unit">
+                    {% for u in units %}
+                    <option value="{{ u }}">{{ u }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Purchase Price *</label>
+                <input type="number" id="ap_purchase_price" min="0" step="0.01" value="0" oninput="calcMargin()">
+            </div>
+            <div class="form-group">
+                <label>Selling Price *</label>
+                <input type="number" id="ap_selling_price" min="0" step="0.01" value="0" oninput="calcMargin()">
+            </div>
+            <div class="form-group">
+                <label>Wholesale Price</label>
+                <input type="number" id="ap_wholesale_price" min="0" step="0.01" value="0">
+            </div>
+            <div class="form-group">
+                <label>MRP</label>
+                <input type="number" id="ap_mrp" min="0" step="0.01" value="0">
+            </div>
+            <div class="form-group">
+                <label>Dealer Price</label>
+                <input type="number" id="ap_dealer_price" min="0" step="0.01" value="0">
+            </div>
+            <div class="form-group">
+                <label>Opening Stock *</label>
+                <input type="number" id="ap_stock" min="0" step="0.01" value="0">
+            </div>
+            <div class="form-group">
+                <label>Min Stock (Alert)</label>
+                <input type="number" id="ap_min_stock" min="0" step="1" value="5">
+            </div>
+            <div class="form-group">
+                <label>Barcode</label>
+                <input type="text" id="ap_barcode" placeholder="Scan or type barcode">
+            </div>
+            <div class="form-group">
+                <label>HSN Code</label>
+                <input type="text" id="ap_hsn_code" placeholder="e.g. 1006">
+            </div>
+            <div class="form-group">
+                <label>GST Rate %</label>
+                <select id="ap_gst_rate">
+                    {% for rate in gst_rates %}
+                    <option value="{{ rate }}">{{ rate }}%</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Supplier</label>
+                <select id="ap_supplier">
+                    <option value="">-- None --</option>
+                    {% for s in suppliers %}
+                    <option value="{{ s.id }}">{{ s.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <!-- Margin display -->
+        <div id="marginDisplay" class="margin-display margin-zero" style="max-width:300px;">
+            Margin: 0%
+        </div>
+
+        <div style="margin-top:20px;">
+            <button class="btn btn-primary" onclick="addNewProduct()">➕ Add Product</button>
+            <button class="btn btn-secondary" onclick="resetAddForm()" style="margin-left:8px;">🔄 Reset</button>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════ -->
+    <!--  TAB 2: VIEW INVENTORY                          -->
+    <!-- ═══════════════════════════════════════════════ -->
+    <div class="tab-content" id="tab-viewInventory">
+        <h3 style="margin-bottom:16px;color:#333;">View Inventory</h3>
+
+        <div class="filter-row">
+            <div class="form-group">
+                <label>Search</label>
+                <input type="text" id="inv_search" placeholder="Search by name, code..." oninput="filterInventory()">
+            </div>
+            <div class="form-group">
+                <label>Category</label>
+                <select id="inv_category" onchange="filterInventory()">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat }}">{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Stock Status</label>
+                <select id="inv_stock_status" onchange="filterInventory()">
+                    <option value="">All</option>
+                    <option value="in_stock">In Stock</option>
+                    <option value="low_stock">Low Stock</option>
+                    <option value="out_of_stock">Out of Stock</option>
+                </select>
+            </div>
+            <div class="form-group" style="justify-content:flex-end;">
+                <button class="btn btn-secondary btn-sm" onclick="exportCSV()">📥 Export CSV</button>
+            </div>
+        </div>
+
+        <div style="overflow-x:auto;">
+            <table class="data-table" id="invTable">
+                <thead>
+                    <tr>
+                        <th onclick="sortTable('invTable',0)">ID <span class="sort-arrow">▲▼</span></th>
+                        <th onclick="sortTable('invTable',1)">Name <span class="sort-arrow">▲▼</span></th>
+                        <th onclick="sortTable('invTable',2)">Code <span class="sort-arrow">▲▼</span></th>
+                        <th onclick="sortTable('invTable',3)">Category <span class="sort-arrow">▲▼</span></th>
+                        <th onclick="sortTable('invTable',4)">Stock <span class="sort-arrow">▲▼</span></th>
+                        <th>Unit</th>
+                        <th onclick="sortTable('invTable',6)">Purchase <span class="sort-arrow">▲▼</span></th>
+                        <th onclick="sortTable('invTable',7)">Selling <span class="sort-arrow">▲▼</span></th>
+                        <th onclick="sortTable('invTable',8)">MRP <span class="sort-arrow">▲▼</span></th>
+                        <th>GST%</th>
+                    </tr>
+                </thead>
+                <tbody id="invTableBody"></tbody>
+            </table>
+        </div>
+        <div id="invCount" style="font-size:0.8rem;color:#999;margin-top:10px;"></div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════ -->
+    <!--  TAB 3: EDIT / DELETE                           -->
+    <!-- ═══════════════════════════════════════════════ -->
+    <div class="tab-content" id="tab-editDelete">
+        <h3 style="margin-bottom:16px;color:#333;">Edit / Delete Product</h3>
+
+        <div class="product-selector">
+            <label style="font-size:0.76rem;font-weight:600;color:#555;text-transform:uppercase;margin-bottom:4px;display:block;">
+                Search & Select Product
+            </label>
+            <input type="text" id="ed_search" placeholder="Type product name or code..." oninput="edSearchProducts()" autocomplete="off">
+            <div class="ps-dropdown" id="ed_dropdown"></div>
+        </div>
+
+        <div id="editFormArea" style="display:none;">
+            <div class="form-grid" id="editProductForm">
+                <div class="form-group">
+                    <label>Product Name</label>
+                    <input type="text" id="ed_name">
+                </div>
+                <div class="form-group">
+                    <label>Product Code</label>
+                    <input type="text" id="ed_product_code">
+                </div>
+                <div class="form-group">
+                    <label>Category</label>
+                    <select id="ed_category">
+                        {% for cat in categories %}
+                        <option value="{{ cat }}">{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Unit</label>
+                    <select id="ed_unit">
+                        {% for u in units %}
+                        <option value="{{ u }}">{{ u }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Purchase Price</label>
+                    <input type="number" id="ed_purchase_price" min="0" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label>Selling Price</label>
+                    <input type="number" id="ed_selling_price" min="0" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label>Wholesale Price</label>
+                    <input type="number" id="ed_wholesale_price" min="0" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label>MRP</label>
+                    <input type="number" id="ed_mrp" min="0" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label>Dealer Price</label>
+                    <input type="number" id="ed_dealer_price" min="0" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label>Stock</label>
+                    <input type="number" id="ed_stock" min="0" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label>Min Stock</label>
+                    <input type="number" id="ed_min_stock" min="0" step="1">
+                </div>
+                <div class="form-group">
+                    <label>Barcode</label>
+                    <input type="text" id="ed_barcode">
+                </div>
+                <div class="form-group">
+                    <label>HSN Code</label>
+                    <input type="text" id="ed_hsn_code">
+                </div>
+                <div class="form-group">
+                    <label>GST Rate %</label>
+                    <select id="ed_gst_rate">
+                        {% for rate in gst_rates %}
+                        <option value="{{ rate }}">{{ rate }}%</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Supplier</label>
+                    <select id="ed_supplier">
+                        <option value="">-- None --</option>
+                        {% for s in suppliers %}
+                        <option value="{{ s.id }}">{{ s.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div style="margin-top:18px;display:flex;gap:10px;">
+                <button class="btn btn-primary" onclick="saveProductEdits()">💾 Save Changes</button>
+                <button class="btn btn-danger" onclick="deleteProduct()">🗑️ Delete Product</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════ -->
+    <!--  TAB 4: STOCK ADJUSTMENT                        -->
+    <!-- ═══════════════════════════════════════════════ -->
+    <div class="tab-content" id="tab-stockAdjust">
+        <h3 style="margin-bottom:16px;color:#333;">Stock Adjustment</h3>
+
+        <div class="product-selector">
+            <label style="font-size:0.76rem;font-weight:600;color:#555;text-transform:uppercase;margin-bottom:4px;display:block;">
+                Select Product
+            </label>
+            <input type="text" id="sa_search" placeholder="Type product name..." oninput="saSearchProducts()" autocomplete="off">
+            <div class="ps-dropdown" id="sa_dropdown"></div>
+        </div>
+
+        <div id="saFormArea" style="display:none;">
+            <div class="info-card">
+                <div class="ic-label">Current Stock</div>
+                <div class="ic-value" id="sa_current_stock">0</div>
+                <div style="font-size:0.8rem;color:#666;margin-top:2px;" id="sa_product_name"></div>
+            </div>
+
+            <div class="form-grid" style="max-width:500px;">
+                <div class="form-group">
+                    <label>New Stock Quantity</label>
+                    <input type="number" id="sa_new_stock" min="0" step="0.01" value="0">
+                </div>
+                <div class="form-group">
+                    <label>Reason</label>
+                    <select id="sa_reason">
+                        <option value="physical_count">Physical Count</option>
+                        <option value="damage">Damage</option>
+                        <option value="expired">Expired</option>
+                        <option value="correction">Correction</option>
+                    </select>
+                </div>
+            </div>
+
+            <button class="btn btn-primary" onclick="adjustStock()" style="margin-top:12px;">📊 Adjust Stock</button>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════ -->
+    <!--  TAB 5: WASTAGE                                 -->
+    <!-- ═══════════════════════════════════════════════ -->
+    <div class="tab-content" id="tab-wastage">
+        <h3 style="margin-bottom:16px;color:#333;">Wastage Management</h3>
+
+        <div class="product-selector">
+            <label style="font-size:0.76rem;font-weight:600;color:#555;text-transform:uppercase;margin-bottom:4px;display:block;">
+                Select Product
+            </label>
+            <input type="text" id="ws_search" placeholder="Type product name..." oninput="wsSearchProducts()" autocomplete="off">
+            <div class="ps-dropdown" id="ws_dropdown"></div>
+        </div>
+
+        <div id="wsFormArea" style="display:none;">
+            <div class="form-grid" style="max-width:600px;">
+                <div class="form-group">
+                    <label>Product</label>
+                    <input type="text" id="ws_product_name" disabled style="background:#eee;">
+                </div>
+                <div class="form-group">
+                    <label>Quantity</label>
+                    <input type="number" id="ws_qty" min="0.01" step="0.01" value="1">
+                </div>
+                <div class="form-group">
+                    <label>Unit</label>
+                    <input type="text" id="ws_unit" disabled style="background:#eee;">
+                </div>
+                <div class="form-group">
+                    <label>Reason</label>
+                    <select id="ws_reason">
+                        <option value="Expired">Expired</option>
+                        <option value="Damaged">Damaged</option>
+                        <option value="Spoiled">Spoiled</option>
+                        <option value="Broken">Broken</option>
+                        <option value="Theft">Theft</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+            </div>
+
+            <button class="btn btn-danger" onclick="addWastage()" style="margin-top:12px;">🗑️ Record Wastage</button>
+        </div>
+
+        <hr style="margin:24px 0;border:none;border-top:1px solid #eee;">
+
+        <h4 style="margin-bottom:12px;color:#555;">Wastage History</h4>
+        <div id="wastageSummary"></div>
+        <div style="overflow-x:auto;">
+            <table class="data-table" id="wastageTable">
+                <thead>
+                    <tr>
+                        <th>ID</th><th>Product</th><th>Qty</th><th>Unit</th>
+                        <th>Reason</th><th>Date</th><th>Est. Loss</th>
+                    </tr>
+                </thead>
+                <tbody id="wastageBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════ -->
+    <!--  TAB 6: BARCODE LABELS                          -->
+    <!-- ═══════════════════════════════════════════════ -->
+    <div class="tab-content" id="tab-barcodeLabels">
+        <h3 style="margin-bottom:16px;color:#333;">Print Barcode Labels</h3>
+
+        <div class="product-selector">
+            <label style="font-size:0.76rem;font-weight:600;color:#555;text-transform:uppercase;margin-bottom:4px;display:block;">
+                Select Product
+            </label>
+            <input type="text" id="bc_search" placeholder="Type product name..." oninput="bcSearchProducts()" autocomplete="off">
+            <div class="ps-dropdown" id="bc_dropdown"></div>
+        </div>
+
+        <div id="bcFormArea" style="display:none;">
+            <div class="form-grid" style="max-width:400px;">
+                <div class="form-group">
+                    <label>Product</label>
+                    <input type="text" id="bc_product_name" disabled style="background:#eee;">
+                </div>
+                <div class="form-group">
+                    <label>Number of Labels</label>
+                    <input type="number" id="bc_count" min="1" max="100" value="10" step="1">
+                </div>
+            </div>
+
+            <div style="margin-top:14px;display:flex;gap:10px;">
+                <button class="btn btn-primary" onclick="previewLabels()">👁️ Preview Labels</button>
+                <button class="btn btn-info" onclick="printLabels()">🖨️ Print Labels</button>
+            </div>
+
+            <div class="label-preview" id="labelPreview" style="display:none;margin-top:18px;"></div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  DATA FROM FLASK
+// ═══════════════════════════════════════════════════════
+let ALL_PRODUCTS = {{ products | tojson }};
+
+// ═══════════════════════════════════════════════════════
+//  TAB SWITCHING
+// ═══════════════════════════════════════════════════════
+function switchTab(tabId, btn) {
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + tabId).classList.add('active');
+    btn.classList.add('active');
+
+    // Refresh data when switching to view tab
+    if (tabId === 'viewInventory') renderInventoryTable();
+    if (tabId === 'wastage') loadWastageHistory();
+}
+
+// ═══════════════════════════════════════════════════════
+//  TAB 1: ADD PRODUCT
+// ═══════════════════════════════════════════════════════
+function calcMargin() {
+    const pp = parseFloat(document.getElementById('ap_purchase_price').value) || 0;
+    const sp = parseFloat(document.getElementById('ap_selling_price').value) || 0;
+    const el = document.getElementById('marginDisplay');
+    if (pp <= 0) {
+        el.textContent = 'Margin: Enter purchase price';
+        el.className = 'margin-display margin-zero';
+        return;
+    }
+    const margin = ((sp - pp) / pp * 100).toFixed(1);
+    el.textContent = `Margin: ${margin}% (Profit: \u20b9${(sp - pp).toFixed(2)} per unit)`;
+    el.className = 'margin-display ' + (margin > 0 ? 'margin-positive' : margin < 0 ? 'margin-negative' : 'margin-zero');
+}
+
+async function addNewProduct() {
+    const name = document.getElementById('ap_name').value.trim();
+    if (!name) { showToast('Product name is required', 'error'); return; }
+
+    const data = {
+        name: name,
+        product_code: document.getElementById('ap_product_code').value.trim(),
+        purchase_price: parseFloat(document.getElementById('ap_purchase_price').value) || 0,
+        selling_price: parseFloat(document.getElementById('ap_selling_price').value) || 0,
+        wholesale_price: parseFloat(document.getElementById('ap_wholesale_price').value) || 0,
+        mrp: parseFloat(document.getElementById('ap_mrp').value) || 0,
+        dealer_price: parseFloat(document.getElementById('ap_dealer_price').value) || 0,
+        stock: parseFloat(document.getElementById('ap_stock').value) || 0,
+        unit: document.getElementById('ap_unit').value,
+        category: document.getElementById('ap_category').value,
+        barcode: document.getElementById('ap_barcode').value.trim(),
+        hsn_code: document.getElementById('ap_hsn_code').value.trim(),
+        gst_rate: parseFloat(document.getElementById('ap_gst_rate').value) || 0,
+        min_stock: parseFloat(document.getElementById('ap_min_stock').value) || 0,
+        supplier_id: document.getElementById('ap_supplier').value || null,
+    };
+
+    try {
+        const res = await fetch('/api/products/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data),
+        });
+        if (res.ok) {
+            const product = await res.json();
+            ALL_PRODUCTS.push(product);
+            showToast('Product "' + name + '" added successfully!', 'success');
+            resetAddForm();
+        } else {
+            const err = await res.json().catch(() => ({}));
+            showToast('Error: ' + (err.error || 'Failed to add product'), 'error');
+        }
+    } catch(err) {
+        showToast('Network error: ' + err.message, 'error');
+    }
+}
+
+function resetAddForm() {
+    ['ap_name','ap_product_code','ap_barcode','ap_hsn_code'].forEach(id => {
+        document.getElementById(id).value = '';
+    });
+    ['ap_purchase_price','ap_selling_price','ap_wholesale_price','ap_mrp','ap_dealer_price','ap_stock'].forEach(id => {
+        document.getElementById(id).value = '0';
+    });
+    document.getElementById('ap_min_stock').value = '5';
+    document.getElementById('ap_category').selectedIndex = 0;
+    document.getElementById('ap_unit').selectedIndex = 0;
+    document.getElementById('ap_gst_rate').selectedIndex = 0;
+    document.getElementById('ap_supplier').selectedIndex = 0;
+    calcMargin();
+}
+
+// ═══════════════════════════════════════════════════════
+//  TAB 2: VIEW INVENTORY
+// ═══════════════════════════════════════════════════════
+let sortCol = -1, sortAsc = true;
+
+function renderInventoryTable() {
+    const search = (document.getElementById('inv_search').value || '').toLowerCase().trim();
+    const catFilter = document.getElementById('inv_category').value;
+    const stockFilter = document.getElementById('inv_stock_status').value;
+
+    let filtered = ALL_PRODUCTS.filter(p => {
+        if (search && !(p.name.toLowerCase().includes(search) ||
+            (p.product_code || '').toLowerCase().includes(search) ||
+            (p.barcode || '').toLowerCase().includes(search))) return false;
+        if (catFilter && p.category !== catFilter) return false;
+        if (stockFilter === 'in_stock' && p.stock <= 0) return false;
+        if (stockFilter === 'low_stock' && !(p.stock > 0 && p.stock <= (p.min_stock || 5))) return false;
+        if (stockFilter === 'out_of_stock' && p.stock > 0) return false;
+        return true;
+    });
+
+    // Sort if active
+    if (sortCol >= 0) {
+        const keys = ['id','name','product_code','category','stock','unit','purchase_price','selling_price','mrp','gst_rate'];
+        const key = keys[sortCol];
+        filtered.sort((a, b) => {
+            let va = a[key] || '', vb = b[key] || '';
+            if (typeof va === 'number' && typeof vb === 'number') return sortAsc ? va - vb : vb - va;
+            va = String(va).toLowerCase(); vb = String(vb).toLowerCase();
+            return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+        });
+    }
+
+    const tbody = document.getElementById('invTableBody');
+    tbody.innerHTML = filtered.map(p => {
+        const minStock = p.min_stock || 5;
+        const isOut = p.stock <= 0;
+        const isLow = !isOut && p.stock <= minStock;
+        const rowClass = isOut ? 'out-of-stock' : isLow ? 'low-stock' : '';
+        const badgeClass = isOut ? 'stock-out' : isLow ? 'stock-low' : 'stock-ok';
+        const badgeText = isOut ? 'OUT' : isLow ? 'LOW' : 'OK';
+
+        return `<tr class="${rowClass}">
+            <td>${p.id}</td>
+            <td style="font-weight:600;">${escHtml(p.name)}</td>
+            <td>${escHtml(p.product_code || '-')}</td>
+            <td>${escHtml(p.category || '-')}</td>
+            <td>${p.stock} <span class="stock-badge ${badgeClass}">${badgeText}</span></td>
+            <td>${escHtml(p.unit || '-')}</td>
+            <td>\u20b9${Number(p.purchase_price || 0).toFixed(2)}</td>
+            <td>\u20b9${Number(p.selling_price || 0).toFixed(2)}</td>
+            <td>\u20b9${Number(p.mrp || 0).toFixed(2)}</td>
+            <td>${p.gst_rate || 0}%</td>
+        </tr>`;
+    }).join('');
+
+    document.getElementById('invCount').textContent = `Showing ${filtered.length} of ${ALL_PRODUCTS.length} products`;
+}
+
+function filterInventory() { renderInventoryTable(); }
+
+function sortTable(tableId, colIdx) {
+    if (sortCol === colIdx) { sortAsc = !sortAsc; }
+    else { sortCol = colIdx; sortAsc = true; }
+    // Update header styles
+    document.querySelectorAll('#' + tableId + ' th').forEach((th, i) => {
+        th.classList.toggle('sorted', i === colIdx);
+    });
+    renderInventoryTable();
+}
+
+function exportCSV() {
+    const headers = ['ID','Name','Code','Category','Stock','Unit','Purchase Price','Selling Price','MRP','GST%'];
+    const rows = ALL_PRODUCTS.map(p => [
+        p.id, `"${(p.name||'').replace(/"/g,'""')}"`, p.product_code||'',
+        p.category||'', p.stock, p.unit||'', p.purchase_price||0,
+        p.selling_price||0, p.mrp||0, p.gst_rate||0
+    ]);
+    let csv = headers.join(',') + '\n' + rows.map(r => r.join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'inventory_' + new Date().toISOString().slice(0,10) + '.csv';
+    a.click();
+    showToast('CSV exported!', 'success');
+}
+
+// ═══════════════════════════════════════════════════════
+//  TAB 3: EDIT / DELETE
+// ═══════════════════════════════════════════════════════
+let editProductId = null;
+
+function edSearchProducts() {
+    const q = document.getElementById('ed_search').value.toLowerCase().trim();
+    const dd = document.getElementById('ed_dropdown');
+    if (q.length < 1) { dd.classList.remove('show'); return; }
+    const matches = ALL_PRODUCTS.filter(p =>
+        p.name.toLowerCase().includes(q) || (p.product_code||'').toLowerCase().includes(q)
+    ).slice(0, 15);
+    if (matches.length === 0) { dd.classList.remove('show'); return; }
+    dd.innerHTML = matches.map(p =>
+        `<div class="ps-item" onclick="selectEditProduct(${p.id})">
+            <span>${escHtml(p.name)} <span style="color:#aaa;font-size:0.78rem;">(${p.product_code||''})</span></span>
+            <span class="ps-stock">Stock: ${p.stock} ${p.unit||''}</span>
+        </div>`
+    ).join('');
+    dd.classList.add('show');
+}
+
+function selectEditProduct(pid) {
+    const p = ALL_PRODUCTS.find(x => x.id === pid);
+    if (!p) return;
+    editProductId = pid;
+    document.getElementById('ed_search').value = p.name;
+    document.getElementById('ed_dropdown').classList.remove('show');
+
+    // Fill form
+    document.getElementById('ed_name').value = p.name || '';
+    document.getElementById('ed_product_code').value = p.product_code || '';
+    document.getElementById('ed_purchase_price').value = p.purchase_price || 0;
+    document.getElementById('ed_selling_price').value = p.selling_price || 0;
+    document.getElementById('ed_wholesale_price').value = p.wholesale_price || 0;
+    document.getElementById('ed_mrp').value = p.mrp || 0;
+    document.getElementById('ed_dealer_price').value = p.dealer_price || 0;
+    document.getElementById('ed_stock').value = p.stock || 0;
+    document.getElementById('ed_min_stock').value = p.min_stock || 0;
+    document.getElementById('ed_barcode').value = p.barcode || '';
+    document.getElementById('ed_hsn_code').value = p.hsn_code || '';
+
+    setSelectValue('ed_category', p.category || '');
+    setSelectValue('ed_unit', p.unit || '');
+    setSelectValue('ed_gst_rate', String(p.gst_rate || 0));
+    setSelectValue('ed_supplier', String(p.supplier_id || ''));
+
+    document.getElementById('editFormArea').style.display = 'block';
+}
+
+async function saveProductEdits() {
+    if (!editProductId) return;
+    const data = {
+        name: document.getElementById('ed_name').value.trim(),
+        product_code: document.getElementById('ed_product_code').value.trim(),
+        purchase_price: parseFloat(document.getElementById('ed_purchase_price').value) || 0,
+        selling_price: parseFloat(document.getElementById('ed_selling_price').value) || 0,
+        wholesale_price: parseFloat(document.getElementById('ed_wholesale_price').value) || 0,
+        mrp: parseFloat(document.getElementById('ed_mrp').value) || 0,
+        dealer_price: parseFloat(document.getElementById('ed_dealer_price').value) || 0,
+        stock: parseFloat(document.getElementById('ed_stock').value) || 0,
+        min_stock: parseFloat(document.getElementById('ed_min_stock').value) || 0,
+        barcode: document.getElementById('ed_barcode').value.trim(),
+        hsn_code: document.getElementById('ed_hsn_code').value.trim(),
+        category: document.getElementById('ed_category').value,
+        unit: document.getElementById('ed_unit').value,
+        gst_rate: parseFloat(document.getElementById('ed_gst_rate').value) || 0,
+        supplier_id: document.getElementById('ed_supplier').value || null,
+    };
+
+    try {
+        const res = await fetch('/api/products/' + editProductId, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data),
+        });
+        if (res.ok) {
+            // Update local cache
+            const idx = ALL_PRODUCTS.findIndex(p => p.id === editProductId);
+            if (idx >= 0) Object.assign(ALL_PRODUCTS[idx], data);
+            showToast('Product updated successfully!', 'success');
+        } else {
+            showToast('Error updating product', 'error');
+        }
+    } catch(err) {
+        showToast('Network error: ' + err.message, 'error');
+    }
+}
+
+async function deleteProduct() {
+    if (!editProductId) return;
+    const p = ALL_PRODUCTS.find(x => x.id === editProductId);
+    if (!confirm(`Delete "${p ? p.name : 'this product'}"? This cannot be undone.`)) return;
+
+    try {
+        const res = await fetch('/api/products/' + editProductId, { method: 'DELETE' });
+        if (res.ok) {
+            ALL_PRODUCTS = ALL_PRODUCTS.filter(p => p.id !== editProductId);
+            editProductId = null;
+            document.getElementById('ed_search').value = '';
+            document.getElementById('editFormArea').style.display = 'none';
+            showToast('Product deleted', 'info');
+        } else {
+            showToast('Error deleting product', 'error');
+        }
+    } catch(err) {
+        showToast('Network error: ' + err.message, 'error');
+    }
+}
+
+// ═══════════════════════════════════════════════════════
+//  TAB 4: STOCK ADJUSTMENT
+// ═══════════════════════════════════════════════════════
+let saProductId = null;
+
+function saSearchProducts() {
+    const q = document.getElementById('sa_search').value.toLowerCase().trim();
+    const dd = document.getElementById('sa_dropdown');
+    if (q.length < 1) { dd.classList.remove('show'); return; }
+    const matches = ALL_PRODUCTS.filter(p =>
+        p.name.toLowerCase().includes(q) || (p.product_code||'').toLowerCase().includes(q)
+    ).slice(0, 15);
+    if (matches.length === 0) { dd.classList.remove('show'); return; }
+    dd.innerHTML = matches.map(p =>
+        `<div class="ps-item" onclick="selectSAProduct(${p.id})">
+            <span>${escHtml(p.name)}</span>
+            <span class="ps-stock">Stock: ${p.stock} ${p.unit||''}</span>
+        </div>`
+    ).join('');
+    dd.classList.add('show');
+}
+
+function selectSAProduct(pid) {
+    const p = ALL_PRODUCTS.find(x => x.id === pid);
+    if (!p) return;
+    saProductId = pid;
+    document.getElementById('sa_search').value = p.name;
+    document.getElementById('sa_dropdown').classList.remove('show');
+    document.getElementById('sa_current_stock').textContent = p.stock + ' ' + (p.unit || '');
+    document.getElementById('sa_product_name').textContent = p.name + ' (' + (p.product_code || '') + ')';
+    document.getElementById('sa_new_stock').value = p.stock;
+    document.getElementById('saFormArea').style.display = 'block';
+}
+
+async function adjustStock() {
+    if (!saProductId) return;
+    const newStock = parseFloat(document.getElementById('sa_new_stock').value);
+    const reason = document.getElementById('sa_reason').value;
+    if (isNaN(newStock) || newStock < 0) { showToast('Enter valid stock quantity', 'error'); return; }
+
+    try {
+        const res = await fetch('/api/stock/adjust', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ product_id: saProductId, new_stock: newStock, reason: reason }),
+        });
+        if (res.ok) {
+            // Update local cache
+            const p = ALL_PRODUCTS.find(x => x.id === saProductId);
+            if (p) p.stock = newStock;
+            document.getElementById('sa_current_stock').textContent = newStock + ' ' + (p ? p.unit || '' : '');
+            showToast('Stock adjusted successfully!', 'success');
+        } else {
+            showToast('Error adjusting stock', 'error');
+        }
+    } catch(err) {
+        showToast('Network error: ' + err.message, 'error');
+    }
+}
+
+// ═══════════════════════════════════════════════════════
+//  TAB 5: WASTAGE
+// ═══════════════════════════════════════════════════════
+let wsProductId = null;
+
+function wsSearchProducts() {
+    const q = document.getElementById('ws_search').value.toLowerCase().trim();
+    const dd = document.getElementById('ws_dropdown');
+    if (q.length < 1) { dd.classList.remove('show'); return; }
+    const matches = ALL_PRODUCTS.filter(p =>
+        p.name.toLowerCase().includes(q) || (p.product_code||'').toLowerCase().includes(q)
+    ).slice(0, 15);
+    if (matches.length === 0) { dd.classList.remove('show'); return; }
+    dd.innerHTML = matches.map(p =>
+        `<div class="ps-item" onclick="selectWSProduct(${p.id})">
+            <span>${escHtml(p.name)}</span>
+            <span class="ps-stock">Stock: ${p.stock} ${p.unit||''}</span>
+        </div>`
+    ).join('');
+    dd.classList.add('show');
+}
+
+function selectWSProduct(pid) {
+    const p = ALL_PRODUCTS.find(x => x.id === pid);
+    if (!p) return;
+    wsProductId = pid;
+    document.getElementById('ws_search').value = p.name;
+    document.getElementById('ws_dropdown').classList.remove('show');
+    document.getElementById('ws_product_name').value = p.name;
+    document.getElementById('ws_unit').value = p.unit || 'piece';
+    document.getElementById('ws_qty').value = 1;
+    document.getElementById('wsFormArea').style.display = 'block';
+}
+
+async function addWastage() {
+    if (!wsProductId) return;
+    const p = ALL_PRODUCTS.find(x => x.id === wsProductId);
+    const qty = parseFloat(document.getElementById('ws_qty').value);
+    const reason = document.getElementById('ws_reason').value;
+    if (!qty || qty <= 0) { showToast('Enter valid quantity', 'error'); return; }
+
+    try {
+        const res = await fetch('/api/wastage/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                product_id: wsProductId,
+                product_name: p ? p.name : '',
+                qty: qty,
+                unit: p ? p.unit : 'piece',
+                reason: reason,
+            }),
+        });
+        if (res.ok) {
+            // Update local stock
+            if (p) p.stock = Math.max(0, p.stock - qty);
+            showToast('Wastage recorded: ' + qty + ' ' + (p ? p.unit : ''), 'success');
+            loadWastageHistory();
+            // Reset form
+            wsProductId = null;
+            document.getElementById('ws_search').value = '';
+            document.getElementById('wsFormArea').style.display = 'none';
+        } else {
+            showToast('Error recording wastage', 'error');
+        }
+    } catch(err) {
+        showToast('Network error: ' + err.message, 'error');
+    }
+}
+
+async function loadWastageHistory() {
+    try {
+        const res = await fetch('/api/wastage');
+        if (!res.ok) return;
+        const data = await res.json();
+        const tbody = document.getElementById('wastageBody');
+        let totalLoss = 0;
+
+        tbody.innerHTML = data.slice().reverse().map(w => {
+            const prod = ALL_PRODUCTS.find(p => p.id === w.product_id);
+            const loss = (prod ? prod.purchase_price : 0) * w.qty;
+            totalLoss += loss;
+            return `<tr>
+                <td>${w.id}</td>
+                <td style="font-weight:600;">${escHtml(w.product_name)}</td>
+                <td>${w.qty}</td>
+                <td>${escHtml(w.unit || '-')}</td>
+                <td>${escHtml(w.reason || '-')}</td>
+                <td>${escHtml(w.created_at || '-')}</td>
+                <td style="color:#e74c3c;font-weight:600;">\u20b9${loss.toFixed(2)}</td>
+            </tr>`;
+        }).join('');
+
+        document.getElementById('wastageSummary').innerHTML = data.length > 0
+            ? `<div class="summary-stat">Total Estimated Loss: \u20b9${totalLoss.toFixed(2)} (${data.length} entries)</div>`
+            : '<p style="color:#aaa;font-size:0.88rem;">No wastage records found.</p>';
+    } catch(err) {
+        console.error('Error loading wastage:', err);
+    }
+}
+
+// ═══════════════════════════════════════════════════════
+//  TAB 6: BARCODE LABELS
+// ═══════════════════════════════════════════════════════
+let bcProductId = null;
+
+function bcSearchProducts() {
+    const q = document.getElementById('bc_search').value.toLowerCase().trim();
+    const dd = document.getElementById('bc_dropdown');
+    if (q.length < 1) { dd.classList.remove('show'); return; }
+    const matches = ALL_PRODUCTS.filter(p =>
+        p.name.toLowerCase().includes(q) || (p.product_code||'').toLowerCase().includes(q)
+    ).slice(0, 15);
+    if (matches.length === 0) { dd.classList.remove('show'); return; }
+    dd.innerHTML = matches.map(p =>
+        `<div class="ps-item" onclick="selectBCProduct(${p.id})">
+            <span>${escHtml(p.name)}</span>
+            <span class="ps-stock">${p.product_code || '-'} | \u20b9${Number(p.selling_price||0).toFixed(2)}</span>
+        </div>`
+    ).join('');
+    dd.classList.add('show');
+}
+
+function selectBCProduct(pid) {
+    const p = ALL_PRODUCTS.find(x => x.id === pid);
+    if (!p) return;
+    bcProductId = pid;
+    document.getElementById('bc_search').value = p.name;
+    document.getElementById('bc_dropdown').classList.remove('show');
+    document.getElementById('bc_product_name').value = p.name + ' (\u20b9' + Number(p.selling_price||0).toFixed(2) + ')';
+    document.getElementById('bcFormArea').style.display = 'block';
+    document.getElementById('labelPreview').style.display = 'none';
+}
+
+function previewLabels() {
+    if (!bcProductId) return;
+    const p = ALL_PRODUCTS.find(x => x.id === bcProductId);
+    if (!p) return;
+    const count = parseInt(document.getElementById('bc_count').value) || 1;
+    const container = document.getElementById('labelPreview');
+
+    let html = '';
+    for (let i = 0; i < Math.min(count, 20); i++) {
+        html += `<div class="barcode-label">
+            <div class="bl-name">${escHtml(p.name)}</div>
+            <img src="/api/barcode/generate/${p.id}" alt="barcode" onerror="this.style.display='none'">
+            <div class="bl-price">MRP: \u20b9${Number(p.mrp || p.selling_price || 0).toFixed(2)}</div>
+            <div style="font-size:0.68rem;color:#999;">${escHtml(p.product_code || '')}</div>
+        </div>`;
+    }
+    if (count > 20) {
+        html += `<div style="width:100%;text-align:center;color:#999;padding:10px;">... and ${count - 20} more labels (visible in print)</div>`;
+    }
+    container.innerHTML = html;
+    container.style.display = 'flex';
+}
+
+function printLabels() {
+    if (!bcProductId) return;
+    const p = ALL_PRODUCTS.find(x => x.id === bcProductId);
+    if (!p) return;
+    const count = parseInt(document.getElementById('bc_count').value) || 1;
+
+    let labels = '';
+    for (let i = 0; i < count; i++) {
+        labels += `<div style="display:inline-block;border:1px solid #ccc;border-radius:4px;padding:8px;margin:4px;text-align:center;width:200px;page-break-inside:avoid;">
+            <div style="font-size:11px;font-weight:bold;margin-bottom:3px;">${escHtml(p.name)}</div>
+            <img src="/api/barcode/generate/${p.id}" style="max-width:180px;height:auto;" onerror="this.style.display='none'">
+            <div style="font-size:13px;font-weight:bold;color:#11998e;margin-top:3px;">MRP: \u20b9${Number(p.mrp || p.selling_price || 0).toFixed(2)}</div>
+            <div style="font-size:9px;color:#999;">${escHtml(p.product_code || '')}</div>
+        </div>`;
+    }
+
+    const html = `<!DOCTYPE html><html><head><title>Barcode Labels - ${escHtml(p.name)}</title>
+        <style>@page{margin:5mm;}body{margin:0;padding:5mm;font-family:Arial,sans-serif;}</style>
+        </head><body>${labels}</body></html>`;
+
+    const w = window.open('', '_blank', 'width=800,height=600');
+    if (w) {
+        w.document.write(html);
+        w.document.close();
+        setTimeout(() => w.print(), 400);
+    }
+}
+
+// ═══════════════════════════════════════════════════════
+//  UTILITIES
+// ═══════════════════════════════════════════════════════
+function escHtml(str) {
+    if (!str) return '';
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+}
+
+function setSelectValue(id, val) {
+    const sel = document.getElementById(id);
+    for (let i = 0; i < sel.options.length; i++) {
+        if (sel.options[i].value === val) { sel.selectedIndex = i; return; }
+    }
+}
+
+function showToast(msg, type) {
+    type = type || 'success';
+    const container = document.getElementById('toastContainer');
+    const el = document.createElement('div');
+    el.className = 'toast ' + type;
+    el.textContent = msg;
+    container.appendChild(el);
+    requestAnimationFrame(() => el.classList.add('show'));
+    setTimeout(() => {
+        el.classList.remove('show');
+        setTimeout(() => el.remove(), 350);
+    }, 2500);
+}
+
+// Close dropdowns when clicking outside
+document.addEventListener('click', function(e) {
+    ['ed_dropdown','sa_dropdown','ws_dropdown','bc_dropdown'].forEach(id => {
+        const dd = document.getElementById(id);
+        const input = dd.previousElementSibling;
+        if (!dd.contains(e.target) && e.target !== input) {
+            dd.classList.remove('show');
+        }
+    });
+});
+
+// ═══════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════
+renderInventoryTable();
+</script>
+{% endblock %}

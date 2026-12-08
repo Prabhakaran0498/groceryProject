@@ -1,0 +1,104 @@
+[
+  {
+    "id": 1,
+    "invoice_number": "INV-00001",
+    "customer_name": "Test Customer",
+    "customer_phone": "9876543210",
+    "customer_email": "",
+    "items": [
+      {
+        "name": "Sugar 1kg",
+        "qty": 3,
+        "price": 45,
+        "total": 135
+      }
+    ],
+    "subtotal": 135,
+    "discount": 0,
+    "grand_total": 135,
+    "amount_paid": 50,
+    "balance_due": 85,
+    "payment_terms": 30,
+    "due_date": "2026-11-29",
+    "notes": "",
+    "terms": "",
+    "reference": "",
+    "status": "partially_paid",
+    "payment_status": "partial",
+    "created_at": "2026-10-30 22:01:00",
+    "sent_at": null,
+    "paid_at": null,
+    "cancelled_at": null,
+    "cancel_reason": ""
+  },
+  {
+    "id": 2,
+    "invoice_number": "INV-00002",
+    "customer_name": "Ravi Kumar",
+    "customer_phone": "9876543210",
+    "customer_email": "",
+    "items": [
+      {
+        "name": "Basmati Rice 5kg",
+        "qty": 2,
+        "price": 350,
+        "total": 700
+      },
+      {
+        "name": "Toor Dal 1kg",
+        "qty": 3,
+        "price": 120,
+        "total": 360
+      }
+    ],
+    "subtotal": 1060,
+    "discount": 60,
+    "grand_total": 1000,
+    "amount_paid": 500,
+    "balance_due": 500,
+    "payment_terms": 30,
+    "due_date": "2026-11-29",
+    "notes": "",
+    "terms": "",
+    "reference": "QT-00002",
+    "status": "partially_paid",
+    "payment_status": "partial",
+    "created_at": "2026-10-30 22:12:29",
+    "sent_at": null,
+    "paid_at": null,
+    "cancelled_at": null,
+    "cancel_reason": ""
+  },
+  {
+    "id": 3,
+    "invoice_number": "INV-00003",
+    "customer_name": "Monthly Customer",
+    "customer_phone": "9876543210",
+    "customer_email": "",
+    "items": [
+      {
+        "name": "Rice 25kg",
+        "qty": 1,
+        "price": 1500,
+        "total": 1500
+      }
+    ],
+    "subtotal": 1500,
+    "discount": 0,
+    "grand_total": 1500,
+    "amount_paid": 0,
+    "balance_due": 1500,
+    "payment_terms": 30,
+    "due_date": "2026-11-29",
+    "notes": "Monthly rice delivery (Recurring - auto-generated)",
+    "terms": "",
+    "reference": "RI-00001",
+    "status": "draft",
+    "payment_status": "unpaid",
+    "created_at": "2026-10-30 22:25:42",
+    "sent_at": null,
+    "paid_at": null,
+    "cancelled_at": null,
+    "cancel_reason": ""
+  }
+]

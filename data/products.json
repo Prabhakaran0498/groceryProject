@@ -1,0 +1,43 @@
+[
+  {
+    "id": 1,
+    "name": "Kadalai paruppu",
+    "purchase_price": 120.0,
+    "selling_price": 135.0,
+    "stock": 100.0,
+    "unit": "kg"
+  },
+  {
+    "id": 2,
+    "name": "Cinthol Soap",
+    "purchase_price": 40.0,
+    "selling_price": 42.0,
+    "wholesale_price": 42.0,
+    "stock": 20.0,
+    "unit": "piece",
+    "category": "Personal Care",
+    "barcode": "",
+    "min_stock": 10.0,
+    "supplier_id": null,
+    "created_at": "2026-09-07 20:21:41"
+  },
+  {
+    "id": 3,
+    "product_code": "1003",
+    "name": "Seeragam 50g",
+    "purchase_price": 0.0,
+    "selling_price": 22.0,
+    "wholesale_price": 22.0,
+    "mrp": 20.0,
+    "dealer_price": 0.0,
+    "stock": 0.0,
+    "unit": "g",
+    "category": "Spices & Masala",
+    "barcode": "",
+    "hsn_code": "",
+    "gst_rate": 0.0,
+    "min_stock": 5.0,
+    "supplier_id": null,
+    "created_at": "2026-09-29 18:24:27"
+  }
+]

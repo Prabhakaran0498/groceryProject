@@ -1,0 +1,88 @@
+[
+  {
+    "id": 1,
+    "entry_number": "JE-00001",
+    "date": "2026-10-30",
+    "description": "Opening balance entry",
+    "reference": "OB-001",
+    "entry_type": "manual",
+    "status": "posted",
+    "lines": [
+      {
+        "account_code": "1000",
+        "account_name": "Unknown",
+        "debit": 50000,
+        "credit": 0,
+        "description": "Cash opening"
+      },
+      {
+        "account_code": "1010",
+        "account_name": "Unknown",
+        "debit": 200000,
+        "credit": 0,
+        "description": "Bank opening"
+      },
+      {
+        "account_code": "1200",
+        "account_name": "Unknown",
+        "debit": 100000,
+        "credit": 0,
+        "description": "Inventory opening"
+      },
+      {
+        "account_code": "3000",
+        "account_name": "Unknown",
+        "debit": 0,
+        "credit": 350000,
+        "description": "Owner equity"
+      }
+    ],
+    "total_debit": 350000,
+    "total_credit": 350000,
+    "created_at": "2026-10-30 22:23:59",
+    "created_by": "system"
+  },
+  {
+    "id": 2,
+    "entry_number": "JE-00002",
+    "date": "2026-10-30",
+    "description": "Sale - BILL-00002 to Test Customer",
+    "reference": "BILL-00002",
+    "entry_type": "auto",
+    "status": "posted",
+    "lines": [
+      {
+        "account_code": 1000,
+        "account_name": "Cash",
+        "debit": 500,
+        "credit": 0,
+        "description": "Payment via Cash"
+      },
+      {
+        "account_code": 4000,
+        "account_name": "Sales Revenue",
+        "debit": 0,
+        "credit": 500,
+        "description": "Sales revenue - BILL-00002"
+      },
+      {
+        "account_code": 5000,
+        "account_name": "Cost of Goods Sold",
+        "debit": 400,
+        "credit": 0,
+        "description": "Cost of goods sold"
+      },
+      {
+        "account_code": 1200,
+        "account_name": "Inventory",
+        "debit": 0,
+        "credit": 400,
+        "description": "Inventory reduction"
+      }
+    ],
+    "total_debit": 900,
+    "total_credit": 900,
+    "created_at": "2026-10-30 22:28:58",
+    "created_by": "system"
+  }
+]
