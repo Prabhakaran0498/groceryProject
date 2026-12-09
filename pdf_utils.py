@@ -5,7 +5,10 @@ Generates professional invoices, quotations, receipts, and statements using xhtm
 
 from io import BytesIO
 from datetime import datetime
-from xhtml2pdf import pisa
+try:
+    from xhtml2pdf import pisa
+except ImportError:
+    pisa = None
 
 
 # ---------------------------------------------------------------------------
@@ -58,6 +61,8 @@ def _fmt_date(value):
 
 def _html_to_pdf(html_string):
     """Convert an HTML string to PDF bytes using xhtml2pdf."""
+    if pisa is None:
+        raise RuntimeError("xhtml2pdf is not installed. PDF generation is unavailable.")
     result = BytesIO()
     pisa_status = pisa.CreatePDF(html_string, dest=result)
     if pisa_status.err:

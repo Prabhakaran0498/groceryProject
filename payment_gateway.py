@@ -4,7 +4,10 @@ Supports Razorpay for online invoice payments.
 Config stored in store.json under "payment_config" key.
 """
 
-import razorpay
+try:
+    import razorpay
+except ImportError:
+    razorpay = None
 import hmac
 import hashlib
 
@@ -33,6 +36,8 @@ def get_razorpay_client(config: dict):
     key_id = config.get("key_id", "")
     key_secret = config.get("key_secret", "")
     if not key_id or not key_secret:
+        return None
+    if razorpay is None:
         return None
     return razorpay.Client(auth=(key_id, key_secret))
 
@@ -83,7 +88,7 @@ def create_payment_order(config: dict, invoice_data: dict) -> tuple:
             "customer_email": invoice_data.get("customer_email", ""),
             "customer_phone": invoice_data.get("customer_phone", ""),
         }
-    except razorpay.errors.BadRequestError as e:
+    except (razorpay.errors.BadRequestError if razorpay else Exception) as e:
         return False, f"Razorpay error: {str(e)}"
     except Exception as e:
         return False, f"Payment error: {str(e)}"
